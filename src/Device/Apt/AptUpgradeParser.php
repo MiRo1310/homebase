@@ -21,7 +21,7 @@ class AptUpgradeParser
     }
 
     /**
-     * @return array
+     * @return array<string>
      */
     private function getUpgradableRows(string $str): array
     {

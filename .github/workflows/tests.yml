@@ -36,6 +36,41 @@ jobs:
             -   name: Run PHPUnit
                 run: php bin/phpunit
 
+    phpstan:
+        runs-on: ubuntu-latest
+
+        steps:
+            -   uses: actions/checkout@v4
+
+            -   name: Setup PHP
+                uses: shivammathur/setup-php@v2
+                with:
+                    php-version: '8.4'
+                    extensions: ctype, iconv
+                    coverage: none
+
+            -   name: Get composer cache directory
+                id: composer-cache
+                run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+            -   name: Cache composer dependencies
+                uses: actions/cache@v4
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+                    restore-keys: ${{ runner.os }}-composer-
+
+            -   name: Install dependencies
+                run: composer install --prefer-dist --no-progress
+
+            # phpstan.neon erwartet die Container-XML aus var/cache/dev, die gibt es im CI nicht -> erzeugen
+            -   name: Build Symfony container
+                run: php bin/console cache:warmup --env=dev
+
+            # Fehler erscheinen automatisch als Annotations im Pull Request
+            -   name: Run PHPStan
+                run: vendor/bin/phpstan analyse src --level 8 --no-progress
+
     audit:
         runs-on: ubuntu-latest
         steps:

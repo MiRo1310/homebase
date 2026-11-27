@@ -5,6 +5,7 @@ namespace App\Repository\Device;
 use App\Interface\Specification;
 use Doctrine\ORM\QueryBuilder;
 
+
 class DeviceByDeviceNameSpecification implements Specification
 {
     public function __construct(private readonly string $name)

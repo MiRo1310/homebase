@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\Ressource\RessourceRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\HasLifecycleCallbacks]
@@ -21,42 +22,42 @@ class Ressource
     private Device $device;
 
     #[ORM\Column(length: 100)]
-    private string $prettyName;
+    private string $osPrettyName;
 
     #[ORM\Column(length: 50)]
-    private string $name;
+    private string $osName;
 
-    #[ORM\Column(length: 50)]
-    private string $version;
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $osVersion = null;
 
-    #[ORM\Column(length: 50)]
-    private string $versionCodenName;
-
-    #[ORM\Column]
-    private int $cpuUsagePercent;
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $osVersionCodenName = null;
 
     #[ORM\Column]
-    private int $cores;
+    private float $cpuUsagePercent;
 
     #[ORM\Column]
-    private int $memTotal;
+    private float $cores;
 
-    #[ORM\Column]
-    private int $memAvailable;
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $memTotal = null;
 
-    #[ORM\Column]
-    private int $swapTotal;
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $memAvailable;
 
-    #[ORM\Column]
-    private int $swapFree;
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $swapTotal = null;
 
-    #[ORM\Column]
+    #[ORM\Column(type: Types::BIGINT, nullable: true)]
+    private ?int $swapFree = null;
+
+    #[ORM\Column(type: Types::BIGINT)]
     private int $oneBlocks;
 
-    #[ORM\Column]
+    #[ORM\Column(type: Types::BIGINT)]
     private int $diskUsed;
 
-    #[ORM\Column]
+    #[ORM\Column(type: Types::BIGINT)]
     private int $diskAvailable;
 
     #[ORM\Column(length: 10)]
@@ -71,12 +72,17 @@ class Ressource
     #[ORM\Column]
     private int $uptimeSeconds;
 
-    public function setMemTotal(int $memTotal): void
+    public function __construct(Device $device)
+    {
+        $this->device = $device;
+    }
+
+    public function setMemTotal(?int $memTotal): void
     {
         $this->memTotal = $memTotal;
     }
 
-    public function getMemTotal(): int
+    public function getMemTotal(): ?int
     {
         return $this->memTotal;
     }
@@ -91,32 +97,32 @@ class Ressource
         return $this->device;
     }
 
-    public function setName(string $name): void
+    public function setOsName(string $osName): void
     {
-        $this->name = $name;
+        $this->osName = $osName;
     }
 
-    public function getName(): string
+    public function getOsName(): string
     {
-        return $this->name;
+        return $this->osName;
     }
 
-    public function setCores(int $cores): void
+    public function setCores(float $cores): void
     {
         $this->cores = $cores;
     }
 
-    public function getCores(): int
+    public function getCores(): float
     {
         return $this->cores;
     }
 
-    public function setCpuUsagePercent(int $cpuUsagePercent): void
+    public function setCpuUsagePercent(float $cpuUsagePercent): void
     {
         $this->cpuUsagePercent = $cpuUsagePercent;
     }
 
-    public function getCpuUsagePercent(): int
+    public function getCpuUsagePercent(): float
     {
         return $this->cpuUsagePercent;
     }
@@ -161,12 +167,12 @@ class Ressource
         return $this->filesystem;
     }
 
-    public function setMemAvailable(int $memAvailable): void
+    public function setMemAvailable(?int $memAvailable): void
     {
         $this->memAvailable = $memAvailable;
     }
 
-    public function getMemAvailable(): int
+    public function getMemAvailable(): ?int
     {
         return $this->memAvailable;
     }
@@ -191,32 +197,32 @@ class Ressource
         return $this->oneBlocks;
     }
 
-    public function setPrettyName(string $prettyName): void
+    public function setOsPrettyName(string $osPrettyName): void
     {
-        $this->prettyName = $prettyName;
+        $this->osPrettyName = $osPrettyName;
     }
 
-    public function getPrettyName(): string
+    public function getOsPrettyName(): string
     {
-        return $this->prettyName;
+        return $this->osPrettyName;
     }
 
-    public function setSwapFree(int $swapFree): void
+    public function setSwapFree(?int $swapFree): void
     {
         $this->swapFree = $swapFree;
     }
 
-    public function getSwapFree(): int
+    public function getSwapFree(): ?int
     {
         return $this->swapFree;
     }
 
-    public function setSwapTotal(int $swapTotal): void
+    public function setSwapTotal(?int $swapTotal): void
     {
         $this->swapTotal = $swapTotal;
     }
 
-    public function getSwapTotal(): int
+    public function getSwapTotal(): ?int
     {
         return $this->swapTotal;
     }
@@ -231,24 +237,24 @@ class Ressource
         return $this->uptimeSeconds;
     }
 
-    public function setVersion(string $version): void
+    public function setOsVersion(?string $osVersion): void
     {
-        $this->version = $version;
+        $this->osVersion = $osVersion;
     }
 
-    public function getVersion(): string
+    public function getOsVersion(): ?string
     {
-        return $this->version;
+        return $this->osVersion;
     }
 
-    public function setVersionCodenName(string $versionCodenName): void
+    public function setOsVersionCodenName(?string $osVersionCodenName): void
     {
-        $this->versionCodenName = $versionCodenName;
+        $this->osVersionCodenName = $osVersionCodenName;
     }
 
-    public function getVersionCodenName(): string
+    public function getOsVersionCodenName(): ?string
     {
-        return $this->versionCodenName;
+        return $this->osVersionCodenName;
     }
 
     /**

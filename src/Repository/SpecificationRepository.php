@@ -6,8 +6,13 @@ namespace App\Repository;
 use App\Interface\Specification;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 
+/**
+ * @template T of object
+ * @extends ServiceEntityRepository<T>
+ */
 abstract class SpecificationRepository extends ServiceEntityRepository
 {
+    /** @return list<T> */
     public function findBySpecification(Specification $specification): array
     {
         $queryBuilder = $this->createQueryBuilder($specification->getAlias());
@@ -15,6 +20,7 @@ abstract class SpecificationRepository extends ServiceEntityRepository
         return $queryBuilder->getQuery()->getResult();
     }
 
+    /** @return T */
     public function findOneBySpecification(Specification $specification): ?object
     {
         $queryBuilder = $this->createQueryBuilder($specification->getAlias());

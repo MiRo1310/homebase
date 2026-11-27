@@ -29,6 +29,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private string $hashedPassword;
 
+    /**
+     * @var array<string>
+     */
     #[ORM\Column(type: 'json')]
     private array $roles = [UserRole::User->value];
 
@@ -54,6 +57,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getUserIdentifier(): string
     {
+        if ($this->email === '') {
+            throw new \LogicException('User ohne E-Mail');
+        }
         return $this->email;
     }
 
@@ -77,6 +83,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return array_values(array_unique([...$this->roles, UserRole::User->value]));
     }
 
+    /**
+     * @param array<string> $roles
+     * @return void
+     */
     public function setRoles(array $roles): void
     {
         $this->roles = $roles;
