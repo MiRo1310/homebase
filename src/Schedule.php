@@ -23,8 +23,13 @@ class Schedule implements ScheduleProviderInterface
         return (new SymfonySchedule())
             ->stateful($this->cache) // ensure missed tasks are executed
             ->processOnlyLastMissedRun(true) // ensure only last missed task is run
-            ->with(
-                RecurringMessage::cron('0 23 * * *', new RunCommandMessage('app:device:sync-updates'))// Minute Stunde Tag Monat Wochentag
-            );
+            ->add($this->schedule('0 23 * * *', 'app:device:sync-updates'))
+            ->add($this->schedule('*/20 * * * *', 'app:device:sync-ressource'));
+    }
+
+    private function schedule(string $expression, string $command): RecurringMessage
+    {
+        return RecurringMessage::cron($expression, new RunCommandMessage($command));
     }
 }
+

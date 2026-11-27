@@ -15,6 +15,14 @@ php -S localhost:8000 -t public
 
 Vorher `.env.local` mit der DB-Verbindung anlegen, siehe [Setup](docs/setup.md).
 
+## Statische Analyse (PHPStan)
+
+```
+vendor/bin/phpstan analyse src --level 8
+```
+
+Läuft auch in GitHub Actions (Job `phpstan` in `.github/workflows/tests.yml`).
+
 ## Dokumentation
 
 | Bereich | Inhalt |

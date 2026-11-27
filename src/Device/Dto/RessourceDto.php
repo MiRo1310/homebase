@@ -2,7 +2,7 @@
 
 namespace App\Device\Dto;
 
-readonly class Ressource
+readonly class RessourceDto
 {
     public function __construct(
         public MemoryUsage $memory,

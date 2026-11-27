@@ -4,15 +4,19 @@ namespace App\Device\Service;
 
 use App\Device\Apt\AptUpgradeParser;
 use App\Device\Dto\Packages;
-use App\Device\Dto\Ressource;
+use App\Device\Dto\RessourceDto;
 use App\Device\Ressource\RessourceUsageParser;
 use App\Entity\Device;
+use App\Entity\Ressource;
 use App\Repository\Device\DeviceByDeviceNameSpecification;
 use App\Repository\Device\DeviceRepository;
+use App\Repository\Ressource\RessourceByDeviceIdSpecification;
+use App\Repository\Ressource\RessourceRepository;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use phpseclib4\Net\SSH2;
 use Symfony\Component\Console\Output\OutputInterface;
+
 
 class DeviceService
 {
@@ -21,7 +25,8 @@ class DeviceService
         private readonly AptUpgradeParser       $aptUpgradeParser,
         private readonly RessourceUsageParser   $ressourceUsageParser,
         private readonly DeviceRepository       $deviceRepository,
-        private readonly EntityManagerInterface $entityManager
+        private readonly EntityManagerInterface $entityManager,
+        private readonly RessourceRepository    $ressourceRepository
     )
     {
     }
@@ -47,7 +52,7 @@ class DeviceService
                 continue;
             };
 
-            $this->updateInDB($device, $package);
+            $this->writeDeviceUpdates($device, $package);
         }
         if ($failed === 0) {
 
@@ -59,32 +64,32 @@ class DeviceService
 
     public function syncDeviceRessourceUsage(OutputInterface $output, ?string $deviceName = null): bool
     {
-        $result = $this->getDevices($deviceName);
+        $devices = $this->getDevices($deviceName);
 
         $output->writeln("Getting device status...");
-        $output->writeln("Devices count: " . count($result));
+        $output->writeln("Devices count: " . count($devices));
 
-        if ($deviceName !== null && count($result) === 0) {
+        if ($deviceName !== null && count($devices) === 0) {
             $output->writeln("No devices found.");
             return false;
         }
 
         $failed = 0;
 
-        foreach ($result as $device) {
+        foreach ($devices as $device) {
             $ressource = $this->getDeviceRessourceUsage($output, $device);
             if (!$ressource) {
                 $failed++;
                 continue;
             };
 
-//            $this->updateInDB($device, $package);
+            $this->writeResources($device, $ressource);
         }
         if ($failed === 0) {
 
             return true;
         }
-        $output->writeln("For " . $failed . " devices failed to get update Infos.");
+        $output->writeln("For " . $failed . " devices failed to get ressource infos.");
         return false;
     }
 
@@ -99,11 +104,11 @@ class DeviceService
         $packages = null;
         try {
             $ssh = $this->sshConnection->connection($host, $user, $port);
+
             $packages = $this->aptUpgradeParser->parseUpdateList($ssh->exec('apt-get -s upgrade'));
-            $output->writeln("Device '" . ($device->getName() ?? $host) . "' has " . $packages->getCount() . " Update(s)");
+            $output->writeln("Device '" . $device->getName() . "' has " . $packages->getCount() . " Update(s)");
         } catch (\Throwable $exception) {
             $output->writeln("<error>Device '" . $device->getName() . "' failed: " . $exception->getMessage() . "</error>");
-            return false;
         } finally {
             $output->writeln("Device updates are synced.");
             $this->closeConnection($ssh, $output, $host);
@@ -112,7 +117,7 @@ class DeviceService
         }
     }
 
-    private function getDeviceRessourceUsage(OutputInterface $output, Device $device): Ressource|false
+    private function getDeviceRessourceUsage(OutputInterface $output, Device $device): RessourceDto|false
     {
         $host = $device->getHost();
         $port = $device->getPort();
@@ -132,13 +137,11 @@ class DeviceService
                 . "cat /proc/uptime; echo '====='; "                                        // Uptime
                 . "cat /etc/os-release"                                                     // OS-Release
             ));
-            dd($ressource);
         } catch (\Throwable $exception) {
             $output->writeln("<error>Device '" . $device->getName() . "' failed: " . $exception->getMessage() . "</error>");
-            return false;
         } finally {
             $this->closeConnection($ssh, $output, $host);
-            $output->writeln("Device resources for '" . ($device->getName() ?? $host) . "' received successfully.");
+            $output->writeln("Device resources for '" . $device->getName() . "' received successfully.");
 
             return $ressource ?? false;
         }
@@ -152,19 +155,21 @@ class DeviceService
 
     /**
      * @param string|null $deviceName
-     * @return array<Device>
+     * @return list<Device>
      */
     public function getDevices(?string $deviceName): array
     {
         if ($deviceName) {
+            /** @var Device|null $device */
             $device = $this->deviceRepository->findOneBySpecification(new DeviceByDeviceNameSpecification($deviceName));
+
             return $device ? [$device] : [];
         }
 
         return $this->deviceRepository->findAll();
     }
 
-    private function updateInDB(Device $device, Packages $packages): void
+    private function writeDeviceUpdates(Device $device, Packages $packages): void
     {
         $device->getUpdates()->clear();
 
@@ -172,6 +177,41 @@ class DeviceService
             $device->getUpdates()->add($deviceUpdate);
         }
 
+        $this->entityManager->flush();
+    }
+
+    private function writeResources(Device $device, RessourceDto $ressource): void
+    {
+        $deviceId = $device->getId();
+
+        assert($deviceId !== null);
+
+        /** @var Ressource $entity */
+        $entity = $this->ressourceRepository->findOneBySpecification(new RessourceByDeviceIdSpecification($deviceId)) ?? new Ressource($device);
+//        dd($ressource);
+        $entity->setUptimeSeconds($ressource->uptimeSeconds);
+
+        $entity->setOsName($ressource->osRelease->name);
+        $entity->setOsPrettyName($ressource->osRelease->prettyName);
+        $entity->setOsVersion($ressource->osRelease->version);
+        $entity->setOsVersionCodenName($ressource->osRelease->versionCodeName);
+
+        $entity->setCores($ressource->cpuUsage->cores);
+        $entity->setCpuUsagePercent($ressource->cpuUsage->getUsagePercent());
+
+        $entity->setDiskAvailable($ressource->diskUsage->available);
+        $entity->setDiskCapacity($ressource->diskUsage->capacity);
+        $entity->setDiskUsed($ressource->diskUsage->used);
+        $entity->setFilesystem($ressource->diskUsage->filesystem);
+        $entity->setMountedOn($ressource->diskUsage->mountedOn);
+        $entity->setOneBlocks($ressource->diskUsage->oneBlocks);
+
+        $entity->setSwapTotal($ressource->memory->swapTotal);
+        $entity->setSwapFree($ressource->memory->swapFree);
+        $entity->setMemAvailable($ressource->memory->memAvailable);
+        $entity->setMemTotal($ressource->memory->memTotal);
+
+        $this->entityManager->persist($entity);
         $this->entityManager->flush();
     }
 }

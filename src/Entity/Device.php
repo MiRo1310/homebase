@@ -89,7 +89,7 @@ class Device
     }
 
     /**
-     * @param string $port
+     * @param int $port
      */
     public function setPort(int $port): void
     {
@@ -97,7 +97,7 @@ class Device
     }
 
     /**
-     * @return string
+     * @return int
      */
     public function getPort(): int
     {
@@ -121,7 +121,7 @@ class Device
     }
 
     /**
-     * @return Collection
+     * @return Collection<int, DeviceUpdate>
      */
     public function getUpdates(): Collection
     {
@@ -129,7 +129,7 @@ class Device
     }
 
     /**
-     * @param Collection $updates
+     * @param Collection<int, DeviceUpdate> $updates
      */
     public function setUpdates(Collection $updates): void
     {

@@ -6,17 +6,18 @@ use App\Device\Dto\CpuUsage;
 use App\Device\Dto\DiskUsage;
 use App\Device\Dto\MemoryUsage;
 use App\Device\Dto\OsRelease;
-use App\Device\Dto\Ressource;
+use App\Device\Dto\RessourceDto;
 
 class RessourceUsageParser
 {
     private const array MEMORY = ["MemTotal", "MemAvailable", "SwapTotal", "SwapFree"];
 
-    public function parseRessourceList(string $ressourceList): Ressource
+
+    public function parseRessourceList(string $ressourceList): RessourceDto
     {
         $sections = explode("=====\n", $ressourceList);
 
-        return new Ressource(
+        return new RessourceDto(
             memory: $this->parseMemUsage(explode("\n", $sections[0])),
             diskUsage: $this->parseDiskUsage(explode("\n", $sections[1])),
             cpuUsage: $this->parseCpuUsage(explode("\n", $sections[2])),
@@ -25,6 +26,10 @@ class RessourceUsageParser
         );
     }
 
+    /**
+     * @param array<string> $list
+     * @return OsRelease
+     */
     private function parseOsRelease(array $list): OsRelease
     {
         $values = [];
@@ -41,6 +46,10 @@ class RessourceUsageParser
             versionCodeName: $values["VERSION_CODENAME"]);
     }
 
+    /**
+     * @param array<string> $list
+     * @return CpuUsage
+     */
     private function parseCpuUsage(array $list): CpuUsage
     {
         return new CpuUsage(
@@ -75,6 +84,10 @@ class RessourceUsageParser
         return (int)$quota / (int)$period;
     }
 
+    /**
+     * @param array<string> $list
+     * @return DiskUsage
+     */
     private function parseDiskUsage(array $list): DiskUsage
     {
         $diskValues = array_values(array_filter(
@@ -82,9 +95,31 @@ class RessourceUsageParser
             fn(string $val) => $val !== ""
         ));
 
-        return new DiskUsage(filesystem: $diskValues[0], oneBlocks: (int)$diskValues[1], used: (int)$diskValues[2], available: (int)$diskValues[3], capacity: $diskValues[4], mountedOn: $diskValues[5]);
+        return new DiskUsage(
+            filesystem: $diskValues[0],
+            oneBlocks: $this->changeKbToByte((int)$diskValues[1]),
+            used: $this->changeKbToByte((int)$diskValues[2]),
+            available: $this->changeKbToByte((int)$diskValues[3]),
+            capacity: $diskValues[4],
+            mountedOn: $diskValues[5]
+        );
     }
 
+    /**
+     * @return ($kb is null ? null : int)
+     */
+    private function changeKbToByte(?int $kb): int|null
+    {
+        if ($kb === null) {
+            return null;
+        }
+        return $kb * 1024;
+    }
+
+    /**
+     * @param array<string> $list
+     * @return MemoryUsage
+     */
     private function parseMemUsage(array $list): MemoryUsage
     {
         $memory = [];
@@ -92,24 +127,31 @@ class RessourceUsageParser
             $memory[$resource] = $this->filterIntFromRow($list, $resource);
         }
         return new MemoryUsage(
-            memTotal: $memory["MemTotal"],
-            memAvailable: $memory["MemAvailable"],
-            swapTotal: $memory["SwapTotal"],
-            swapFree: $memory["SwapFree"]
+            memTotal: $this->changeKbToByte($memory["MemTotal"]),
+            memAvailable: $this->changeKbToByte($memory["MemAvailable"]),
+            swapTotal: $this->changeKbToByte($memory["SwapTotal"]),
+            swapFree: $this->changeKbToByte($memory["SwapFree"])
         );
     }
 
     /**
-     * @param string[] $row
+     * @param array<string> $list
      * @param string $ressource
-     * @return int
+     * @return int|null
      */
-    private function filterIntFromRow(array $list, string $ressource): int
+    private function filterIntFromRow(array $list, string $ressource): int|null
     {
         $filteredRow = array_find($list, function (string $row) use ($ressource) {
             return str_starts_with($row, $ressource);
         });
 
-        return trim(str_replace("kB", "", explode(":", $filteredRow)[1]));
+        if ($filteredRow === null) {
+            return null;
+        }
+
+        $filteredValue = explode(":", $filteredRow)[1];
+
+        $string = str_replace("kB", "", $filteredValue);
+        return (int)trim($string);
     }
 }

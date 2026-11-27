@@ -1,0 +1,15 @@
+# Ohne phpstan/extension-installer müssen die Erweiterungen hier eingebunden werden
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-symfony/rules.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-doctrine/rules.neon
+
+parameters:
+    # ab Level 8 wird Nullability geprüft (?string an string-Parameter)
+    level: 8
+    paths:
+        - src
+    symfony:
+        # vom Symfony-Kernel erzeugt (entsteht beim ersten Aufruf von bin/console im dev-Modus)
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
