@@ -1,0 +1,43 @@
+{% set table = table|default([]) %}
+<div class="max-w-full overflow-auto">
+    <p class="p-2 text-white">{{ table.tableHeader() }}</p>
+    <twig:Table>
+        <twig:Table:THead>
+            <twig:Table:TR>
+                {% for column in table.columns %}
+                    <twig:Table:TH align="{{ column.align }}">
+                        {{ column.label }}
+                    </twig:Table:TH>
+                {% endfor %}
+            </twig:Table:TR>
+        </twig:Table:THead>
+
+        <twig:Table:TBody>
+            {% if table.rows is not empty %}
+                {% for row in table.rows %}
+                    <twig:Table:TR>
+                        {% for column in table.columns %}
+                            {% set value = column.render(row) %}
+                            <twig:Table:TD align="{{ column.align }}">
+                                {% if column.renderComponent() %}
+                                    {{ include('Components/' ~ column.renderComponent().value ~ '.html.twig', { usagePercent: value }) }}
+                                {% else %}
+                                    <span class="text-xs">
+                                    {{ value }}
+                                        </span>
+                                {% endif %}
+                            </twig:Table:TD>
+                        {% endfor %}
+                    </twig:Table:TR>
+                {% endfor %}
+            {% else %}
+                <twig:Table:TR>
+                    <twig:Table:TD colspan="{{ table.columns|length }}" class="text-center h-24">
+                        Es sind keine Daten verfügbar
+                    </twig:Table:TD>
+                </twig:Table:TR>
+            {% endif %}
+        </twig:Table:TBody>
+
+    </twig:Table>
+</div>

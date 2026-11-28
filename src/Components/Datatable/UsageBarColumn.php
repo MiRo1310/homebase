@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Components\Datatable;
+
+use App\Enum\ColumnType;
+
+/**
+ * @template T of object
+ * @extends Column<T>
+ */
+class UsageBarColumn extends Column
+{
+    /** @param \Closure(T): (array{total: ?int|float, current: ?int|float}|null) $value */
+    public function __construct(
+        string                    $label,
+        private readonly \Closure $value,
+        string                    $align = 'left',
+    )
+    {
+        parent::__construct($label, $align);
+    }
+
+    /** @param T $row */
+    public function render(object $row): string
+    {
+        $usage = ($this->value)($row);
+
+        $max = $usage["total"] ?? 0;
+        $current = $usage["current"] ?? 0;
+        $percent = $current / $max;
+
+        return number_format(min($percent, 100) * 100, 2, '.', '');
+    }
+
+    public function renderComponent(): ?ColumnType
+    {
+        return ColumnType::UsageBar;
+    }
+}

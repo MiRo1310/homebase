@@ -135,4 +135,12 @@ class Device
     {
         $this->updates = $updates;
     }
+
+    /**
+     * @return Ressource|null
+     */
+    public function getRessource(): ?Ressource
+    {
+        return $this->ressource;
+    }
 }

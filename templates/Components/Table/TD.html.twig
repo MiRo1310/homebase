@@ -1,0 +1,5 @@
+{% props align = 'left' %}
+
+<td {{ attributes.defaults({class: 'px-3 py-2 whitespace-nowrap ' ~ (align == 'right' ? 'text-right tabular-nums' : '')}) }}>
+    {% block content %}{% endblock %}
+</td>

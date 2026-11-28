@@ -14,7 +14,7 @@ class AuthController extends AbstractController
 {
     // Login ist die Startseite. Nach erfolgreichem Login leitet Symfony auf 'default_target_path'
     // aus config/packages/security.yaml weiter (aktuell: 'dashboard').
-    #[Route('/', name: '_login')]
+    #[Route('/login', name: '_login')]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if ($this->isGranted('IS_AUTHENTICATED_FULLY')) {

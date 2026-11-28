@@ -21,8 +21,9 @@
     {% endif %}
 </head>
 <body>
-<div class="p-2">
-    {% block body %}{% endblock %}
-</div>
+{% block header %}{% endblock %}
+
+{% block body %}{% endblock %}
+
 </body>
 </html>
