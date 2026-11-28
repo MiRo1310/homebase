@@ -1,7 +1,14 @@
 {% extends 'layout/base.html.twig' %}
 
 {% block title %}Dashboard{% endblock %}
+{% block header %}
+    <header class="bg-neutral-800 p-2 w-full h-16 text-white">
+        Dashboard
+    </header>
+{% endblock %}
 
 {% block body %}
-    <h1 class="mb-4 font-bold">Dashboard</h1>
+    <div class="bg-neutral-800 h-screen">
+        <twig:DataTable :table="devicesTable"/>
+    </div>
 {% endblock %}
