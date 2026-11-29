@@ -1,0 +1,14 @@
+.git
+.idea
+.env.local
+.env.*.local
+var/
+vendor/
+node_modules/
+public/build/
+public/bundles/
+public/assets/
+.phpunit.cache/
+tests/
+docs/
+*.md

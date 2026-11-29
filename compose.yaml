@@ -1,25 +1,58 @@
+# Gemeinsame Einstellungen für alle Dienste aus unserem Image (YAML-Anker, siehe unten)
+x-app: &app-common
+  build: .
+  image: phpbackend
+  environment:
+    APP_ENV: prod
+    APP_SECRET: lokal-nur-zum-testen-irgendein-langer-zufallswert
+    DATABASE_URL: mysql://app:app@database:3306/phpbackend?serverVersion=8.0.41&charset=utf8mb4
+    MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+    SSH_PATH: /run/secrets/ssh_key
+  volumes:
+    - C:/Users/Micha/.ssh/id_ed25519:/run/secrets/ssh_key:ro
 
 services:
-###> doctrine/doctrine-bundle ###
+  # läuft einmal, migriert die DB und beendet sich
+  migrate:
+    <<: *app-common
+    command: php bin/console doctrine:migrations:migrate --no-interaction
+    depends_on:
+      database:
+        condition: service_healthy
+
+  app:
+    <<: *app-common
+    ports:
+      - "8080:80"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *app-common
+    command: php bin/console messenger:consume scheduler_default --time-limit=3600 --memory-limit=128M -vv
+    restart: unless-stopped
+    profiles: [worker]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   database:
-    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    image: mysql:8.0
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-app}
-      # You should definitely change the password in production
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
-      POSTGRES_USER: ${POSTGRES_USER:-app}
-    healthcheck:
-      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
-      timeout: 5s
-      retries: 5
-      start_period: 60s
+      MYSQL_DATABASE: phpbackend
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
     volumes:
-      - database_data:/var/lib/postgresql/data:rw
-      # You may use a bind-mounted host directory instead, so that it is harder to accidentally remove the volume and lose all your data!
-      # - ./docker/db/data:/var/lib/postgresql/data:rw
-###< doctrine/doctrine-bundle ###
+      - database_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
 volumes:
-###> doctrine/doctrine-bundle ###
   database_data:
-###< doctrine/doctrine-bundle ###
