@@ -27,7 +27,8 @@ class UsageBarColumn extends Column
 
         $max = $usage["total"] ?? 0;
         $current = $usage["current"] ?? 0;
-        $percent = $current / $max;
+
+        $percent = $max > 0 ? $current / $max : 0;
 
         return number_format(min($percent, 100) * 100, 2, '.', '');
     }
