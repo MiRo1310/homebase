@@ -352,13 +352,47 @@ Sonderzeichen im DB-Passwort müssen in der URL kodiert werden (z. B. `@` → `%
 - Test: `docker compose -f compose.prod.yaml config` meldet keinen Fehler (dafür müssen `.env.prod.local` und
   `ssh_key` existieren)
 
-### B2. Image per GitHub Actions
+### B2. Image per GitHub Actions (`.github/workflows/docker.yml`)
 
-_Folgt in TODO 2.4._
+Gleicher Aufbau wie beim C#-Projekt (`BackendServer/.github/workflows/ghcr.yml`).
+
+**Auslöser:**
+
+- **Release veröffentlichen** auf GitHub: Repository → Releases → *Draft a new release* → Tag z. B. `v1.0.0` →
+  *Publish release*. So wird bewusst entschieden, wann eine neue Version live geht (nicht jeder Push auf `main`).
+- **Per Hand:** Actions → *Docker Image* → *Run workflow* (baut nur `:latest`).
+
+**Ablauf:**
+
+1. Checkout
+2. Anmeldung bei `ghcr.io` mit dem eingebauten `GITHUB_TOKEN` (kein eigener Token nötig, dafür
+   `permissions: packages: write`)
+3. Buildx einrichten (für den Build-Cache)
+4. Tags bestimmen: immer `:latest`, bei einem Release zusätzlich die Version (`:v1.0.0`)
+5. Image mit `target: prod` bauen und pushen, Cache von GitHub (`type=gha`) nutzen
+
+| Detail | Warum |
+|---|---|
+| `ghcr.io/miro1310/phpbackend` klein geschrieben | ghcr.io verlangt kleine Namen (der GitHub-Name ist `MiRo1310`) |
+| zusätzlicher Versions-Tag | geht ein Update schief, auf dem Host gezielt zur vorherigen Version zurück: in `compose.prod.yaml` `:latest` durch z. B. `:v1.0.0` ersetzen |
+| `cache-from`/`cache-to: type=gha` | unveränderte Schritte (z. B. `yarn install`, PHP-Erweiterungen) werden nicht jedes Mal neu gebaut |
+| `target: prod` | ist ohnehin die letzte Stufe, so aber eindeutig |
+
+**Wo liegt das Image?** GitHub-Profil → *Packages* → `phpbackend`. Ein neues Package ist standardmäßig **privat**,
+der Docker-Host braucht deshalb eine Anmeldung bei `ghcr.io` (B3).
+
+- Test: Release `v0.1.0` veröffentlichen → unter Actions läuft *Docker Image* grün durch → unter *Packages* erscheint
+  `phpbackend` mit den Tags `latest` und `v0.1.0`
+
+Die Tests (`tests.yml`) laufen weiter bei jedem Push, PHP-Version dort wie im Image: 8.5.
 
 ### B3. Docker-Host einrichten und ausrollen
 
 _Folgt in TODO 2.5._ Gleicher Ablauf wie beim C#-Projekt, siehe Obsidian `Proxmox Container/Docker Proxmox.md`.
+
+**Anmeldung bei ghcr.io:** Das Package ist privat, der Host braucht eine Anmeldung. Dafür gibt es einen GitHub-Token
+(classic) nur mit `read:packages`, er steht im Passwort-Manager, nicht in Dateien. Auf dem Host einmal
+`docker login ghcr.io -u miro1310`, Docker merkt sich das. Das Update-Skript enthält **keinen** Token.
 Migrationen laufen live zunächst bewusst im Update-Skript, damit ein Fehler sofort auffällt und vorher ein Backup
 möglich ist.
 

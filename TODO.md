@@ -92,6 +92,9 @@ eine Ebene höher, z. B. später im Handler für den Button „Jetzt prüfen“ 
 
 ### 2.1 Absichern, bevor die App im Netz steht
 
+Nutzerentscheidung (29.11.2026): vorerst zurückgestellt, die App läuft nur im Heimnetz. **Spätestens vor 3.4/3.5**
+(Buttons, die Aktionen auf den Geräten auslösen) erledigen.
+
 - [ ] Alle Routen hinter den Login, nur die Login-Seite bleibt öffentlich (`access_control` in `security.yaml`)
 - [ ] Mit `php bin/console debug:router` prüfen, welche URL zu welcher Seite gehört, vor allem `/`
 - Test: in einem privaten Fenster führt jede URL außer dem Login zur Login-Seite
@@ -128,15 +131,18 @@ unberührt). `Dockerfile` (Targets `dev`/`prod`), `compose.yaml`, `Makefile` und
 
 ### 2.4 Image per GitHub Actions bauen und nach GHCR pushen
 
-- [ ] Workflow (z. B. `.github/workflows/docker.yml`): bei Push auf `main` bauen und als
-  `ghcr.io/miro1310/phpbackend:latest` pushen
-- Test: nach einem Push erscheint das Image unter „Packages“ auf GitHub
-- Doku: Workflow, wo das Image liegt
+- [x] Workflow `.github/workflows/docker.yml` (wie beim C#-Projekt): bei veröffentlichtem **Release** oder per Hand,
+  Tags `:latest` + Release-Version, `target: prod`, Build-Cache
+- [x] PHP-Version in `tests.yml` auf 8.5 (wie im Image)
+- [ ] Branch nach `main` mergen, dann ersten Release `v0.1.0` veröffentlichen
+- Test: Actions *Docker Image* grün, unter „Packages“ erscheint `phpbackend` mit `latest` und `v0.1.0`
+- [x] Doku: `docs/deployment.md` B2
 
 ### 2.5 Auf dem Docker-Host ausrollen
 
-- [ ] Vorher: alten GitHub-Token aus `Docker Proxmox.md` widerrufen, neuen nur mit `read:packages` anlegen, einmal
-  `docker login ghcr.io` auf dem Host (Docker merkt sich die Anmeldung, das Skript braucht keinen Token)
+- [x] Alten GitHub-Token widerrufen, neuen (classic) nur mit `read:packages` angelegt, aus `Docker Proxmox.md` und
+  `updateRestart.sh` entfernt (Obsidian-Doku aktualisiert)
+- [ ] Auf dem Host einmal `docker login ghcr.io -u miro1310` mit dem neuen Token (das Skript braucht dann keinen Token)
 - [ ] Ordner auf dem Host (z. B. `/opt/phpbackend`) mit `compose.prod.yaml`, Env-Datei und SSH-Key
 - [ ] Update-Skript: `docker compose pull` → `docker compose up -d` →
   `docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction`
