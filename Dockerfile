@@ -1,4 +1,10 @@
-# ---------- Stufe 1: Assets bauen ----------
+# Ein Dockerfile, mehrere Ziele (Targets):
+#   dev  -> lokale Entwicklung: Code kommt per Volume rein, Composer + Node/Yarn sind im Container
+#   prod -> fertiges Image für den Server: Code, Abhängigkeiten und Assets sind fest eingebaut
+# `docker build .` ohne --target baut die letzte Stufe, also prod (so baut es auch GitHub Actions).
+# Doku: docs/deployment.md
+
+# ---------- Assets bauen (nur für prod) ----------
 FROM node:22-alpine AS assets
 WORKDIR /app
 
@@ -7,30 +13,56 @@ WORKDIR /app
 COPY package.json yarn.lock ./
 RUN corepack enable && yarn install --frozen-lockfile
 
-# Quellen für den Build
 COPY webpack.config.js postcss.config.js tsconfig.json ./
 COPY assets/ assets/
 COPY templates/ templates/
 RUN yarn build
 
-# ---------- Stufe 2: PHP-App ----------
-FROM dunglas/frankenphp:1-php8.5 AS app
+# ---------- Gemeinsame Basis für dev und prod ----------
+FROM dunglas/frankenphp:1-php8.5 AS base
 WORKDIR /app
 
 # PHP-Erweiterungen (install-php-extensions ist im FrankenPHP-Image enthalten)
 RUN install-php-extensions pdo_mysql intl opcache zip gmp
 
-# Zeitzone für PHP (der Scheduler rechnet sonst in UTC)
+# Zeitzone für PHP (der Scheduler rechnet sonst in UTC, PHP ignoriert die Variable TZ)
 RUN echo "date.timezone=Europe/Berlin" > /usr/local/etc/php/conf.d/timezone.ini
-
-# Produktions-Einstellungen für PHP
-RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-ENV APP_ENV=prod
 # Caddy (Webserver in FrankenPHP) nur auf Port 80, ohne automatisches HTTPS
 ENV SERVER_NAME=:80
+
+# ---------- dev: lokale Entwicklung ----------
+FROM base AS dev
+
+# git/unzip für Composer
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Node + Yarn aus dem offiziellen Node-Image übernehmen (gleiche Version wie beim prod-Build)
+COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:22-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s /usr/local/lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
+    && corepack enable
+
+# Entwicklungs-Einstellungen für PHP (Fehler anzeigen usw.)
+RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+
+ENV APP_ENV=dev \
+    # Corepack soll Yarn ohne Rückfrage herunterladen
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    # Dateiänderungen von Windows kommen im Container nicht als Ereignis an -> Webpack fragt regelmäßig ab
+    WATCHPACK_POLLING=true
+
+# ---------- prod: Image für den Server ----------
+FROM base AS prod
+
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+ENV APP_ENV=prod
 
 COPY . .
 COPY --from=assets /app/public/build public/build

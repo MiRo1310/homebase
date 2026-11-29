@@ -1,41 +1,44 @@
-# Gemeinsame Einstellungen für alle Dienste aus unserem Image (YAML-Anker, siehe unten)
+# Lokale Entwicklung (Docker Desktop). Bedienung über das Makefile: `make help`
+# Doku: docs/deployment.md, Teil A
+
+# Gemeinsame Einstellungen für app und worker (YAML-Anker)
 x-app: &app-common
-  build: .
-  image: phpbackend
+  build:
+    context: .
+    target: dev
+  image: phpbackend-dev
   environment:
-    APP_ENV: prod
+    APP_ENV: dev
     APP_SECRET: lokal-nur-zum-testen-irgendein-langer-zufallswert
+    # echte Umgebungsvariablen haben Vorrang vor .env/.env.local
     DATABASE_URL: mysql://app:app@database:3306/phpbackend?serverVersion=8.0.41&charset=utf8mb4
     MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
     SSH_PATH: /run/secrets/ssh_key
   volumes:
+    # Code live aus dem Projektordner
+    - .:/app
+    # viele kleine Dateien -> eigene Docker-Volumes, sonst sehr langsam unter Windows
+    - vendor:/app/vendor
+    - node_modules:/app/node_modules
+    - var:/app/var
+    # SSH-Key für die Geräte, nur lesend
     - C:/Users/Micha/.ssh/id_ed25519:/run/secrets/ssh_key:ro
+  depends_on:
+    database:
+      condition: service_healthy
 
 services:
-  # läuft einmal, migriert die DB und beendet sich
-  migrate:
-    <<: *app-common
-    command: php bin/console doctrine:migrations:migrate --no-interaction
-    depends_on:
-      database:
-        condition: service_healthy
-
   app:
     <<: *app-common
     ports:
-      - "8080:80"
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
+      - "8000:80"
 
+  # Scheduler-Worker: startet nicht automatisch (spricht mit den echten Geräten), siehe `make worker-up`
   worker:
     <<: *app-common
     command: php bin/console messenger:consume scheduler_default --time-limit=3600 --memory-limit=128M -vv
     restart: unless-stopped
     profiles: [worker]
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
 
   database:
     image: mysql:8.0
@@ -54,5 +57,29 @@ services:
       timeout: 5s
       retries: 20
 
+  # Test wie live: prod-Image gegen die lokale DB, siehe `make prod-test`
+  app-prod:
+    build:
+      context: .
+      target: prod
+    image: phpbackend
+    profiles: [prod-test]
+    environment:
+      APP_ENV: prod
+      APP_SECRET: lokal-nur-zum-testen-irgendein-langer-zufallswert
+      DATABASE_URL: mysql://app:app@database:3306/phpbackend?serverVersion=8.0.41&charset=utf8mb4
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+      SSH_PATH: /run/secrets/ssh_key
+    volumes:
+      - C:/Users/Micha/.ssh/id_ed25519:/run/secrets/ssh_key:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      database:
+        condition: service_healthy
+
 volumes:
   database_data:
+  vendor:
+  node_modules:
+  var:
