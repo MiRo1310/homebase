@@ -96,34 +96,50 @@ eine Ebene höher, z. B. später im Handler für den Button „Jetzt prüfen“ 
 - [ ] Mit `php bin/console debug:router` prüfen, welche URL zu welcher Seite gehört, vor allem `/`
 - Test: in einem privaten Fenster führt jede URL außer dem Login zur Login-Seite
 
-### 2.2 Zielumgebung festlegen
+**Entscheidung (29.11.2026):** Docker, wie beim C#-Projekt. GitHub Actions baut ein Image und pusht es nach
+`ghcr.io`, der Docker-Host auf Proxmox (192.168.1.8, Portainer) holt es per `updateRestart.sh`. Die Datenbank bleibt auf
+LXC 104. Jeder Schritt wird in `docs/deployment.md` dokumentiert, damit er beim nächsten Mal nachlesbar ist.
 
-- [ ] Entscheiden: eigener LXC mit Nginx + PHP-FPM oder Docker im LXC (`compose.yaml` ist vorhanden)
-- Die Datenbank bleibt auf LXC 104
+### 2.2 Lokal in Docker Desktop (Anleitung: `docs/deployment.md`, Teil A)
 
-### 2.3 Server einrichten
+Eigene lokale DB in Docker, damit Tests und Migrationen die Live-DB auf LXC 104 nicht berühren.
 
-- [ ] PHP mit den nötigen Extensions, Composer, Webserver
-- [ ] `.env.local`: `APP_ENV=prod`, `APP_SECRET`, `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, Pfad zum SSH-Key
-- [ ] SSH-Key mit `chmod 600` ablegen, Besitzer ist der Benutzer, unter dem PHP läuft
-- [ ] Zeitzone `Europe/Berlin` setzen (sonst läuft der 23:00-Job zur falschen Zeit)
-- Test: Login und Dashboard funktionieren im Browser
+- [ ] A1 `.dockerignore`
+- [ ] A2 `Dockerfile` (FrankenPHP, Stufe für Assets, Composer `--no-dev`, Zeitzone `Europe/Berlin`)
+- [ ] A3 MySQL-Version: live 8.0.41 → lokal `mysql:8.0`, `serverVersion=8.0.41` (auch in `.env.local`)
+- [ ] A4 `compose.yaml` ersetzen (`app`, `worker` mit Profil, `database`), `compose.override.yaml` löschen
+- [ ] A5 starten, A6 DB einrichten (Migrationen + Benutzer/Gerät oder Live-Daten kopieren)
+- Test: `http://localhost:8080` zeigt Login, Dashboard funktioniert, `debug:scheduler` zeigt Europe/Berlin
+- Doku: Abweichungen von der Anleitung in `docs/deployment.md` nachtragen
 
-### 2.4 Deployment-Befehl
+### 2.3 Compose-Datei für den Server
 
-- [ ] Shell-Skript (z. B. `bin/deploy.sh`), kein Symfony-Command: `bin/console` geht erst nach `composer install`
-- [ ] Ablauf: `git pull` → `composer install --no-dev --optimize-autoloader` → Assets bauen (`npm ci && npm run build`,
-  oder lokal/CI bauen und hochladen) → `doctrine:migrations:migrate --no-interaction`
-  → `cache:clear` → `messenger:stop-workers`
-- Test: kleine sichtbare Änderung committen, Skript ausführen, Änderung ist ohne weitere Handgriffe online
-
-### 2.5 Worker dauerhaft betreiben
-
-- [ ] systemd-Unit für den Scheduler-Worker (`messenger:consume scheduler_default --time-limit=3600
-  --memory-limit=128M`, `Restart=always`), siehe `docs/scheduler.md`
+- [ ] `compose.prod.yaml` mit zwei Diensten aus demselben Image: `app` (Webserver) und `worker`
+  (`messenger:consume scheduler_default --time-limit=3600 --memory-limit=128M`), beide `restart: unless-stopped`
 - [ ] Nur **ein** Worker für den Scheduler, sonst laufen die Jobs doppelt
-- Test: `debug:scheduler` zeigt die nächsten Termine, nach 20 Minuten hat sich `updated_at` in `ressource`
-  geändert, nach einem Neustart des Servers läuft der Worker wieder von selbst
+- [ ] Env-Variablen: `APP_ENV=prod`, `APP_SECRET`, `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, `SSH_PATH`
+- [ ] SSH-Key als Volume (nur lesend), Rechte so, dass der Container-Benutzer ihn lesen kann
+- Test: lokal mit `docker compose -f compose.prod.yaml up` laufen Login, Dashboard und Worker
+- Doku: Dienste, Env-Variablen, SSH-Key
+
+### 2.4 Image per GitHub Actions bauen und nach GHCR pushen
+
+- [ ] Workflow (z. B. `.github/workflows/docker.yml`): bei Push auf `main` bauen und als
+  `ghcr.io/miro1310/phpbackend:latest` pushen
+- Test: nach einem Push erscheint das Image unter „Packages“ auf GitHub
+- Doku: Workflow, wo das Image liegt
+
+### 2.5 Auf dem Docker-Host ausrollen
+
+- [ ] Vorher: alten GitHub-Token aus `Docker Proxmox.md` widerrufen, neuen nur mit `read:packages` anlegen, einmal
+  `docker login ghcr.io` auf dem Host (Docker merkt sich die Anmeldung, das Skript braucht keinen Token)
+- [ ] Ordner auf dem Host (z. B. `/opt/phpbackend`) mit `compose.prod.yaml`, Env-Datei und SSH-Key
+- [ ] Update-Skript: `docker compose pull` → `docker compose up -d` →
+  `docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction`
+- Test: kleine sichtbare Änderung pushen, Skript ausführen, Änderung ist ohne weitere Handgriffe online
+- Test: `docker compose exec app php bin/console debug:scheduler` zeigt die Termine in Europe/Berlin, nach 20 Minuten
+  hat sich `updated_at` in `ressource` geändert, nach einem Neustart des Hosts laufen beide Container wieder
+- Doku: Einrichtung des Hosts, Update-Ablauf, Fehlersuche (Logs mit `docker compose logs -f worker`)
 
 ## Phase 3: Funktionen
 
