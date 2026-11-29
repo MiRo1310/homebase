@@ -30,6 +30,7 @@ Läuft auch in GitHub Actions (Job `phpstan` in `.github/workflows/tests.yml`).
 | [Setup & lokal starten](docs/setup.md) | Installation, `.env.local`, Webserver, Routing |
 | [Datenbank & Migrationen](docs/datenbank-migrationen.md) | Entities, Migrationen, Doctrine-Beziehungen, IDs, Fixtures |
 | [Console-Commands](docs/console-commands.md) | eigene Commands (`app:device:sync-updates`), Commands auf Methoden |
+| [Neues Gerät anbinden](docs/geraet-anbinden.md) | SSH-Benutzer, Schlüssel, sudoers für `apt-get update`/`upgrade`, Tests, Fehlersuche |
 | [Scheduler & Worker](docs/scheduler.md) | zeitgesteuerte Aufgaben, Worker starten, Cron-Syntax, Zeitzone |
 | [Tests](docs/tests.md) | PHPUnit ausführen, Stubs/Mocks, Stolperfallen |
 | [Frontend](docs/frontend.md) | Webpack Encore, Sass, Tailwind, Stimulus |

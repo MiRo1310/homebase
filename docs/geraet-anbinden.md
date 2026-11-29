@@ -1,0 +1,244 @@
+# Neues Gerät anbinden
+
+Checkliste, um ein Gerät (LXC-Container, VM, Raspberry Pi …) so einzurichten, dass das Backend per SSH
+
+- Systemwerte und Updates **auslesen** kann (kein root nötig),
+- die **Paketlisten aktualisieren** (`apt-get update`) und
+- Updates **installieren** (`apt-get upgrade`) kann.
+
+Jedes Gerät wird damit **einmal** vollständig eingerichtet, auch wenn das Upgrade im Backend noch nicht gebaut ist.
+
+Erstmals durchgeführt auf LXC 104 (Ubuntu, APT 2.7.14) mit dem Benutzer `michael`.
+
+## Überblick
+
+```
+PHP-Backend ──SSH (privater Schlüssel)──▶ Gerät
+                                            ├─ ~/.ssh/authorized_keys   (öffentlicher Schlüssel)
+                                            └─ /etc/sudoers.d/phpbackend (was ohne Passwort als root erlaubt ist)
+```
+
+Ob ein Befehl als root laufen darf, entscheidet **das Gerät** (sudoers), nicht das Backend. Die Einrichtung passiert also
+komplett auf dem Gerät.
+
+Im Folgenden steht `deviceuser` für den SSH-Benutzer und `<host>` für die IP des Geräts.
+
+---
+
+## 1. Root-Zugang auf dem Gerät
+
+Für die Einrichtung werden root-Rechte gebraucht. Entweder
+
+- als Benutzer mit sudo-Rechten: Befehle mit `sudo` davor ausführen, oder
+- bei einem Proxmox-Container direkt als root, auf dem **Proxmox-Host**:
+
+  ```bash
+  pct enter <container-id>
+  ```
+
+Ohne root kommt bei `visudo -f /etc/sudoers.d/…` die Meldung `Permission denied`.
+
+**Solange an sudoers gearbeitet wird, eine root-Sitzung offen lassen.** Geht etwas schief, lässt es sich darüber
+reparieren.
+
+## 2. SSH-Benutzer festlegen
+
+- [ ] Benutzer festlegen, mit dem sich das Backend verbindet. Er wird später beim Gerät in der Spalte `username`
+  eingetragen (max. 20 Zeichen).
+
+Empfehlung: ein **eigener Benutzer nur für das Backend** (z. B. `phpbackend`), ohne Mitgliedschaft in der Gruppe `sudo`.
+Dann kann jemand mit dem privaten Schlüssel des Backends auch nur genau die freigegebenen Befehle ausführen.
+
+```bash
+sudo adduser --disabled-password --gecos "" phpbackend
+```
+
+Ein bestehender Benutzer mit allgemeinen sudo-Rechten (wie `michael` auf LXC 104) funktioniert auch. Er darf mit Passwort
+dann zwar alles, das Backend kennt das Passwort aber nicht und kann deshalb nur die freigegebenen Befehle ausführen.
+
+**Nicht `root` verwenden.** Dann hätte das Backend vollen Zugriff auf das Gerät.
+
+## 3. Öffentlichen SSH-Schlüssel hinterlegen
+
+Das Backend meldet sich mit dem privaten Schlüssel an, dessen Pfad in `.env.local` unter `SSH_PATH` steht.
+
+- [ ] Öffentlichen Schlüssel dazu ermitteln (auf dem Rechner, auf dem das Backend läuft):
+
+  ```bash
+  ssh-keygen -y -f <pfad-aus-SSH_PATH>
+  ```
+
+- [ ] Auf dem Gerät beim SSH-Benutzer eintragen:
+
+  ```bash
+  sudo -u deviceuser mkdir -p ~deviceuser/.ssh
+  sudo -u deviceuser nano ~deviceuser/.ssh/authorized_keys     # Zeile aus ssh-keygen -y einfügen
+  sudo chmod 700 ~deviceuser/.ssh
+  sudo chmod 600 ~deviceuser/.ssh/authorized_keys
+  ```
+
+  SSH ignoriert `authorized_keys`, wenn die Rechte zu offen sind.
+
+- Test (vom Backend-Rechner): `ssh -i <pfad-aus-SSH_PATH> deviceuser@<host> "echo ok"` gibt `ok` aus, ohne
+  Passwortabfrage
+
+## 4. Voraussetzungen prüfen
+
+```bash
+apt-get --version | head -1    # ≥ 1.9.11, sonst wirkt DPkg::Lock::Timeout nicht (wird still ignoriert)
+command -v sudo                # fehlt in LXC-Templates oft → apt install sudo
+command -v apt-get             # Pfad, meist /usr/bin/apt-get
+command -v timeout             # meist /usr/bin/timeout (coreutils)
+```
+
+| System | APT | `DPkg::Lock::Timeout` |
+|---|---|---|
+| Debian 10 | 1.8 | ❌ |
+| Debian 11 / 12 | 2.2 / 2.6 | ✅ |
+| Ubuntu 18.04 | 1.6 | ❌ |
+| Ubuntu 20.04+ | 2.0+ | ✅ |
+
+Weicht der Pfad von `apt-get` ab, muss er in der sudoers-Datei angepasst werden.
+
+## 5. sudoers-Datei anlegen
+
+```bash
+sudo visudo -f /etc/sudoers.d/phpbackend
+```
+
+Inhalt (genau **drei Zeilen**, keine Zeile umbrechen, `deviceuser` ersetzen):
+
+```
+Defaults:deviceuser env_keep += "DEBIAN_FRONTEND"
+deviceuser ALL=(root) NOPASSWD: /usr/bin/apt-get -o DPkg\:\:Lock\:\:Timeout\=60 update -qq
+deviceuser ALL=(root) NOPASSWD: /usr/bin/apt-get -o DPkg\:\:Lock\:\:Timeout\=60 -y -o Dpkg\:\:Options\:\:\=--force-confdef -o Dpkg\:\:Options\:\:\=--force-confold upgrade
+```
+
+Speichern in `nano`: `Strg+O`, `Enter`, `Strg+X`. `visudo` prüft die Syntax beim Speichern. Bei einem Fehler fragt es
+„What now?“: `e` = zurück in den Editor, `x` = Änderungen verwerfen.
+
+### Was die Zeilen bedeuten
+
+| Zeile | Zweck |
+|---|---|
+| `Defaults:… env_keep += "DEBIAN_FRONTEND"` | `sudo` entfernt sonst fast alle Umgebungsvariablen. `DEBIAN_FRONTEND=noninteractive` muss durchkommen, damit Pakete beim Upgrade nie nachfragen (ohne Terminal würde der Prozess hängen). |
+| `… update -qq` | Paketlisten aktualisieren. `DPkg::Lock::Timeout=60` wartet bis zu 60 s auf den APT-Lock, statt sofort abzubrechen. |
+| `… -y … --force-confdef … --force-confold upgrade` | Updates installieren, ohne Rückfrage. Eigene Änderungen an Konfigurationsdateien bleiben erhalten. `upgrade` installiert keine neuen Pakete und entfernt nichts. |
+
+Aufbau einer Regel: `wer ALL=(als wer) NOPASSWD: genauer Befehl`.
+
+### Stolperfallen
+
+- **`:` und `=` in den Argumenten mit `\` maskieren.** Nur in der sudoers-Datei. Im echten Befehl stehen keine
+  Backslashes.
+- **Kein Punkt und keine Tilde im Dateinamen.** Dateien wie `phpbackend.conf` in `/etc/sudoers.d/` werden
+  **stillschweigend ignoriert**.
+- **Keine Platzhalter** wie `/usr/bin/apt-get *`. Damit wäre auch `apt-get install` erlaubt, und über ein präpariertes
+  Paket wird man root.
+- **Der Befehl muss Zeichen für Zeichen passen.** Andere Reihenfolge der Argumente, fehlendes `-qq` usw. → `sudo` fragt
+  nach einem Passwort (und bricht mit `-n` ab).
+- `timeout` steht **nicht** in der Regel. Es läuft vor `sudo` als normaler Benutzer, `sudo` leitet das Signal an
+  `apt-get` weiter.
+
+### Bewusst nicht in sudoers
+
+`apt full-upgrade` und `apt autoremove` können Pakete **entfernen** und werden deshalb **von Hand** auf dem Gerät
+ausgeführt (mit `sudo` und Passwort, ohne eigene Regel). Das Backend zeigt nur an, wann das sinnvoll ist (TODO 3.6).
+
+## 6. sudoers prüfen
+
+```bash
+sudo visudo -cf /etc/sudoers.d/phpbackend    # → "parsed OK"
+ls -l /etc/sudoers.d/phpbackend              # → -r--r----- 1 root root
+```
+
+Falsche Rechte: `sudo chmod 0440 /etc/sudoers.d/phpbackend`.
+
+## 7. Als SSH-Benutzer testen
+
+Ist der Benutzer in der Gruppe `sudo`, vorher den Passwort-Cache leeren. Sonst laufen die Tests auch ohne die neue Regel
+durch.
+
+```bash
+sudo -k
+sudo -n -l
+```
+
+- Test: `sudo -n -l` zeigt unten die beiden `NOPASSWD`-Regeln
+
+```bash
+timeout 120 sudo -n apt-get -o DPkg::Lock::Timeout=60 update -qq; echo $?
+```
+
+- Test: Ausgabe `0`, keine Passwortabfrage
+- Test (Gegenprobe): `sudo -n apt-get install htop` wird abgelehnt (`a password is required`)
+
+## 8. So testen, wie das Backend es aufruft
+
+Vom Backend-Rechner aus, nicht interaktiv über SSH (genau wie phpseclib):
+
+```bash
+ssh -i <pfad-aus-SSH_PATH> deviceuser@<host> "timeout 120 sudo -n apt-get -o DPkg::Lock::Timeout=60 update -qq; echo EXIT=\$?"
+```
+
+- Test: `EXIT=0`, keine Passwortabfrage
+- Test: auf dem Gerät zeigt `ls -l --time-style=long-iso /var/lib/apt/lists/ | head` aktuelle Zeitstempel
+
+Optional das Upgrade einmal von Hand mit dem genauen Befehl auslösen (installiert wirklich Updates):
+
+```bash
+DEBIAN_FRONTEND=noninteractive timeout 3600 sudo -n apt-get -o DPkg::Lock::Timeout=60 -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade; echo $?
+```
+
+## 9. Gerät im Backend anlegen
+
+Bis es die Geräteseite gibt (TODO 3.1), per SQL. `created_at`/`updated_at` setzt sonst Doctrine, hier also von Hand:
+
+```sql
+INSERT INTO device (name, host, port, username, created_at, updated_at)
+VALUES ('Mein Gerät', '192.168.1.x', 22, 'deviceuser', NOW(), NOW());
+```
+
+- Test: `php bin/console app:device:sync-updates "Mein Gerät"` läuft ohne Fehler
+
+---
+
+## Die Befehle, die das Backend schickt
+
+Die Befehle mit `sudo` müssen **genau** zu den Regeln in Schritt 5 passen. Im Code stehen alle an **einer** Stelle, als
+Konstanten in `src/Device/Apt/AptCommand.php`. Ändert sich einer, müssen Code **und** sudoers-Regel auf allen Geräten
+angepasst werden.
+
+| Zweck | Konstante | Befehl |
+|---|---|---|
+| Paketlisten aktualisieren | `AptCommand::REFRESH_PACKAGE_LISTS` | `timeout 120 sudo -n apt-get -o DPkg::Lock::Timeout=60 update -qq` |
+| Updates installieren | `AptCommand::UPGRADE` | `DEBIAN_FRONTEND=noninteractive timeout 3600 sudo -n apt-get -o DPkg::Lock::Timeout=60 -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade` |
+| Updates auslesen (kein root) | `AptCommand::SIMULATE_UPGRADE` | `apt-get -s upgrade` |
+
+Die Laufzeitgrenzen auf dem Gerät stehen als `AptCommand::REFRESH_PACKAGE_LISTS_TIMEOUT_SECONDS` und
+`AptCommand::UPGRADE_TIMEOUT_SECONDS` daneben, damit das SSH-Timeout in PHP daraus abgeleitet werden kann.
+
+- `-n`: ohne passende Regel sofort abbrechen, statt auf ein Passwort zu warten, das nie kommt.
+- `timeout`: beendet den Prozess **auf dem Gerät**, damit ein hängendes `apt-get` den Lock nicht dauerhaft hält. Das
+  SSH-Timeout in PHP muss etwas **länger** sein (sonst gibt PHP vor dem Gerät auf). Beim Upgrade großzügig: Ein Abbruch
+  mitten in `dpkg` hinterlässt ein halb installiertes System (`sudo dpkg --configure -a` nötig).
+
+## Fehlersuche
+
+| Meldung | Ursache |
+|---|---|
+| `Permission denied` bei `visudo -f …` | nicht als root, `sudo` davor oder `pct enter` |
+| `a password is required` / `not allowed to execute` | Regel passt nicht zum Befehl (Argumente, Reihenfolge, Pfad), falscher Benutzer in der Regel, oder die Datei wird ignoriert (Punkt im Namen) |
+| `sudo: a terminal is required` / `you must have a tty` | `requiretty` ist gesetzt (bei Debian/Ubuntu standardmäßig nicht) |
+| `Could not get lock /var/lib/apt/lists/lock` | ein anderer `apt`-Prozess läuft noch, siehe unten |
+| `syntax error` beim Speichern | Zeile umgebrochen oder `:`/`=` nicht maskiert |
+| SSH fragt nach Passwort | `authorized_keys` fehlt, falscher Schlüssel oder zu offene Rechte auf `~/.ssh` |
+
+Wer den APT-Lock hält:
+
+```bash
+ps -eo pid,etime,cmd | grep -E '[a]pt|[d]pkg'
+```
+
+`etime` = Laufzeit. Ein `apt-get update`, das seit Stunden läuft, ist hängen geblieben. `apt.systemd.daily` oder
+`unattended-upgrade` ist die automatische Aktualisierung des Geräts selbst und erledigt sich nach kurzer Zeit.
