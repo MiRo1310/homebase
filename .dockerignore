@@ -15,3 +15,4 @@ docs/
 .env.prod.example
 compose*.yaml
 Makefile
+deploy/

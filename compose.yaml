@@ -39,6 +39,9 @@ services:
     command: php bin/console messenger:consume scheduler_default --time-limit=3600 --memory-limit=128M -vv
     restart: unless-stopped
     profiles: [worker]
+    # Der Healthcheck des FrankenPHP-Images prüft den Webserver, den der Worker nicht startet -> sonst immer "unhealthy"
+    healthcheck:
+      disable: true
 
   database:
     image: mysql:8.0

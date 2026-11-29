@@ -20,7 +20,7 @@
                             {% set value = column.render(row) %}
                             <twig:Table:TD align="{{ column.align }}">
                                 {% if column.renderComponent() %}
-                                    {{ include('Components/' ~ column.renderComponent().value ~ '.html.twig', { usagePercent: value }) }}
+                                    {{ include('components/' ~ column.renderComponent().value ~ '.html.twig', { usagePercent: value }) }}
                                 {% else %}
                                     <span class="text-xs">
                                     {{ value }}
