@@ -97,7 +97,6 @@ class DeviceService
     public function refreshPackageLists(OutputInterface $output, ?string $deviceName = null): bool
     {
         $devices = $this->getDevices($deviceName);
-
         $output->writeln("Getting device package lists...");
         $output->writeln("Devices count: " . count($devices));
 
@@ -109,7 +108,6 @@ class DeviceService
         $failed = 0;
 
         foreach ($devices as $device) {
-
             if (!$this->refreshPackageListsForDevice($output, $device)) {
                 $failed++;
                 continue;
@@ -259,7 +257,6 @@ class DeviceService
             $ssh->setTimeout(AptCommand::REFRESH_PACKAGE_LISTS_TIMEOUT_SECONDS + 30);
             $exec = $ssh->exec(AptCommand::REFRESH_PACKAGE_LISTS);
             $succeeded = $ssh->getExitStatus() === 0;
-
             if ($succeeded) {
                 $output->writeln("Refreshing device package list for '" . $device->getName() . "' was successfully.");
             } else {

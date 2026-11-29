@@ -84,7 +84,7 @@ eine Ebene höher, z. B. später im Handler für den Button „Jetzt prüfen“ 
 
 ### 1.4 Unit-Tests
 
-- [ ] `refreshPackageLists()`: Exit-Code 0 → Erfolg, Exit-Code ≠ 0 → Gerät zählt als fehlgeschlagen, die anderen
+- [x] `refreshPackageLists()`: Exit-Code 0 → Erfolg, Exit-Code ≠ 0 → Gerät zählt als fehlgeschlagen, die anderen
   Geräte laufen weiter
 - Test: `php bin/phpunit` ist grün
 
