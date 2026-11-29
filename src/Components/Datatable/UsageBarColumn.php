@@ -10,7 +10,7 @@ use App\Enum\ColumnType;
  */
 class UsageBarColumn extends Column
 {
-    /** @param \Closure(T): (array{total: ?int|float, current: ?int|float}|null) $value */
+    /** @param \Closure(T): (array{total: ?(int|float), current: ?(int|float)}|null) $value */
     public function __construct(
         string                    $label,
         private readonly \Closure $value,
