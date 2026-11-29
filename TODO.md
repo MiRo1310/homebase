@@ -117,13 +117,14 @@ unberührt). `Dockerfile` (Targets `dev`/`prod`), `compose.yaml`, `Makefile` und
 
 ### 2.3 Compose-Datei für den Server
 
-- [ ] `compose.prod.yaml` mit zwei Diensten aus demselben Image: `app` (Webserver) und `worker`
+- [x] `compose.prod.yaml` mit zwei Diensten aus demselben Image: `app` (Port 8090) und `worker`
   (`messenger:consume scheduler_default --time-limit=3600 --memory-limit=128M`), beide `restart: unless-stopped`
-- [ ] Nur **ein** Worker für den Scheduler, sonst laufen die Jobs doppelt
-- [ ] Env-Variablen: `APP_ENV=prod`, `APP_SECRET`, `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, `SSH_PATH`
-- [ ] SSH-Key als Volume (nur lesend), Rechte so, dass der Container-Benutzer ihn lesen kann
-- Test: lokal mit `docker compose -f compose.prod.yaml up` laufen Login, Dashboard und Worker
-- Doku: Dienste, Env-Variablen, SSH-Key
+- [x] Nur **ein** Worker für den Scheduler, sonst laufen die Jobs doppelt
+- [x] Geheimnisse über `env_file: .env.prod.local` (Vorlage `.env.prod.example`), `APP_ENV=prod`, `SSH_PATH`
+- [x] SSH-Key als `./ssh_key` (nur lesend), `/ssh_key` in `.gitignore`
+- Test: `docker compose -f compose.prod.yaml config` ohne Fehler (echter Start erst in 2.5, wenn das Image auf ghcr.io
+  liegt)
+- [x] Doku: `docs/deployment.md` B1
 
 ### 2.4 Image per GitHub Actions bauen und nach GHCR pushen
 
