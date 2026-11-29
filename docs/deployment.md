@@ -315,9 +315,42 @@ DATABASE_URL="mysql://app:app@127.0.0.1:3307/phpbackend?serverVersion=8.0.41&cha
 
 ## Teil B: Live auf dem Docker-Host
 
-### B1. Compose-Datei für den Server
+### B1. Compose-Datei für den Server (`compose.prod.yaml`)
 
-_Folgt in TODO 2.3._
+Liegt im Repository und wird auf den Host kopiert (z. B. nach `/opt/phpbackend`). Daneben liegen nur auf dem Host:
+
+```
+/opt/phpbackend/
+ ├─ compose.prod.yaml      aus dem Repository
+ ├─ .env.prod.local        Geheimnisse, Vorlage: .env.prod.example (nie ins Git)
+ └─ ssh_key                privater SSH-Key für die Geräte
+```
+
+Unterschiede zur lokalen `compose.yaml`:
+
+| Lokal | Server | Warum |
+|---|---|---|
+| `build:` (Target `dev`) | `image: ghcr.io/miro1310/phpbackend:latest` | der Server baut nicht, GitHub Actions baut, der Host holt nur |
+| Code als Volume, Volumes für `vendor`/`node_modules`/`var` | keine | Code und Abhängigkeiten stecken fest im prod-Image |
+| Dienst `database` | keiner | live ist die DB auf LXC 104 |
+| Werte direkt in `environment:` | `env_file: .env.prod.local` | echte Geheimnisse (`APP_SECRET`, DB-Passwort) gehören nicht ins Repository |
+| `worker` mit Profil | `worker` immer an | live soll der Scheduler laufen. Nur **ein** Worker, sonst laufen Jobs doppelt |
+| `restart` nur beim Worker | `restart: unless-stopped` bei beiden | startet nach Absturz und nach Neustart des Hosts wieder |
+| SSH-Key `C:/Users/…` | `./ssh_key` | Pfad auf dem Linux-Host, neben der Compose-Datei |
+| Port 8000 | **8090** | auf dem Docker-Host belegt: 3306, 5095 (C#-Backend), 9443 (Portainer). Anderer Port: `APP_PORT=… docker compose -f compose.prod.yaml up -d` |
+
+`.env.prod.local` aus der Vorlage `.env.prod.example`:
+
+```
+APP_SECRET=<langer Zufallswert, z. B. openssl rand -hex 32>
+DATABASE_URL=mysql://BENUTZER:PASSWORT@192.168.1.215:3306/phpBackend?serverVersion=8.0.41&charset=utf8mb4
+MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0
+```
+
+Sonderzeichen im DB-Passwort müssen in der URL kodiert werden (z. B. `@` → `%40`).
+
+- Test: `docker compose -f compose.prod.yaml config` meldet keinen Fehler (dafür müssen `.env.prod.local` und
+  `ssh_key` existieren)
 
 ### B2. Image per GitHub Actions
 

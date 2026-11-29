@@ -1,0 +1,32 @@
+# Live-Betrieb auf dem Docker-Host (Proxmox, 192.168.1.8).
+# Liegt auf dem Host z. B. in /opt/phpbackend zusammen mit .env.prod.local und ssh_key.
+# Doku: docs/deployment.md, Teil B
+#
+# Kein build: Das Image baut GitHub Actions und legt es auf ghcr.io ab, der Host holt es nur.
+# Keine Datenbank: live ist das LXC 104 (MySQL 8.0.41), Zugang über DATABASE_URL in .env.prod.local.
+
+# Gemeinsame Einstellungen für app und worker (YAML-Anker)
+x-app: &app-common
+  image: ghcr.io/miro1310/phpbackend:latest
+  restart: unless-stopped
+  # Geheimnisse (APP_SECRET, DATABASE_URL, …) nur in dieser Datei auf dem Host, nie im Git.
+  # Vorlage: .env.prod.example
+  env_file: .env.prod.local
+  environment:
+    APP_ENV: prod
+    SSH_PATH: /run/secrets/ssh_key
+  volumes:
+    # privater SSH-Key für die Geräte, liegt neben dieser Datei, nur lesend
+    - ./ssh_key:/run/secrets/ssh_key:ro
+
+services:
+  app:
+    <<: *app-common
+    ports:
+      # Host-Port anpassen, falls belegt (in Portainer prüfen). Standard 8090
+      - "${APP_PORT:-8090}:80"
+
+  # Scheduler-Worker: live immer an. Nur EIN Worker, sonst laufen die Jobs doppelt.
+  worker:
+    <<: *app-common
+    command: php bin/console messenger:consume scheduler_default --time-limit=3600 --memory-limit=128M

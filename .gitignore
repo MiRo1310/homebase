@@ -27,3 +27,6 @@
 npm-debug.log
 yarn-error.log
 ###< symfony/webpack-encore-bundle ###
+
+# privater SSH-Key neben compose.prod.yaml (nur auf dem Docker-Host)
+/ssh_key
