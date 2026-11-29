@@ -100,16 +100,19 @@ eine Ebene höher, z. B. später im Handler für den Button „Jetzt prüfen“ 
 `ghcr.io`, der Docker-Host auf Proxmox (192.168.1.8, Portainer) holt es per `updateRestart.sh`. Die Datenbank bleibt auf
 LXC 104. Jeder Schritt wird in `docs/deployment.md` dokumentiert, damit er beim nächsten Mal nachlesbar ist.
 
-### 2.2 Lokal in Docker Desktop (Anleitung: `docs/deployment.md`, Teil A)
+### 2.2 Lokal entwickeln im Dev-Container (Anleitung: `docs/deployment.md`, Teil A)
 
-Eigene lokale DB in Docker, damit Tests und Migrationen die Live-DB auf LXC 104 nicht berühren.
+Dev-Container wie in der Firma: `make docker-up`, Code live eingebunden, eigene lokale DB (Live-DB auf LXC 104 bleibt
+unberührt). `Dockerfile` (Targets `dev`/`prod`), `compose.yaml`, `Makefile` und `bin/db-pull-live.sh` sind angelegt.
 
-- [ ] A1 `.dockerignore`
-- [ ] A2 `Dockerfile` (FrankenPHP, Stufe für Assets, Composer `--no-dev`, Zeitzone `Europe/Berlin`)
-- [ ] A3 MySQL-Version: live 8.0.41 → lokal `mysql:8.0`, `serverVersion=8.0.41` (auch in `.env.local`)
-- [ ] A4 `compose.yaml` ersetzen (`app`, `worker` mit Profil, `database`), `compose.override.yaml` löschen
-- [ ] A5 starten, A6 DB einrichten (Migrationen + Benutzer/Gerät oder Live-Daten kopieren)
-- Test: `http://localhost:8080` zeigt Login, Dashboard funktioniert, `debug:scheduler` zeigt Europe/Berlin
+- [ ] `make` installieren (`choco install make`), Terminal in PhpStorm auf Git Bash stellen
+- [ ] Alte Container aufräumen (`docker compose down --remove-orphans`), lokalen `php -S` beenden (Port 8000)
+- [ ] `make docker-init` (erstes Mal), danach täglich `make docker-up`, dazu `make fe-watch`
+- [ ] `make db-pull-live` (Live-Daten lokal)
+- [ ] Ordner `templates/Components` → `templates/components` (Linux unterscheidet Groß-/Kleinschreibung)
+- [ ] `make prod-test` (Test wie live auf `:8080`)
+- Test: `http://localhost:8000` zeigt Login und Dashboard, Änderung an einem Template ist ohne Neustart sichtbar,
+  `debug:scheduler` zeigt Europe/Berlin
 - Doku: Abweichungen von der Anleitung in `docs/deployment.md` nachtragen
 
 ### 2.3 Compose-Datei für den Server
@@ -201,6 +204,10 @@ Beides steht schon in der Ausgabe von `apt-get -s upgrade`, die der Sync ohnehin
   der Hinweis weg
 
 ## Später / im Hinterkopf
+
+- [ ] Projekt evtl. ins WSL-Dateisystem umziehen (z. B. `~/projects/PhpBackend`): schnelleres Volume im Dev-Container,
+  Dateiänderungen ohne Polling, `make` schon vorhanden. Nur sinnvoll, wenn das Projekt wirklich in WSL liegt (nicht
+  unter `/mnt/c`). Makefile bleibt gleich
 
 - [ ] Alternative für Container-Werte: Proxmox-API (`/nodes/<node>/lxc/<id>/status/current`)
 - [ ] ID-Wachstum in `device_update` beobachten. Falls nötig: `bigint`, Abgleich statt delete+insert oder
