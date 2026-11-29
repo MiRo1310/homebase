@@ -388,7 +388,116 @@ Die Tests (`tests.yml`) laufen weiter bei jedem Push, PHP-Version dort wie im Im
 
 ### B3. Docker-Host einrichten und ausrollen
 
-_Folgt in TODO 2.5._ Gleicher Ablauf wie beim C#-Projekt, siehe Obsidian `Proxmox Container/Docker Proxmox.md`.
+Gleicher Ablauf wie beim C#-Projekt (siehe Obsidian `Proxmox Container/Docker Proxmox.md`), aber in einem
+**eigenen Ordner**. Der Ordnername ist der Compose-Projektname, so kommen sich die beiden Projekte nicht in die Quere,
+und jedes wird unabhängig aktualisiert.
+
+```
+/opt/docker-compose/          C#-Backend (wie bisher, eigenes updateRestart.sh)
+/opt/phpbackend/              dieses Projekt
+ ├─ compose.yaml              Inhalt von compose.prod.yaml
+ ├─ .env.prod.local           aus .env.prod.example, chmod 600
+ ├─ ssh_key                   eigener Schlüssel des Hosts für die Geräte, chmod 600
+ ├─ ssh_key.pub
+ └─ updateRestart.sh          aus deploy/updateRestart.sh
+```
+
+Alles als root auf dem Docker-Host (192.168.1.8). Das ist in Ordnung: Wer Docker bedienen darf, hat ohnehin praktisch
+root-Rechte. Wichtig sind SSH nur per Schlüssel und ein unprivilegierter LXC.
+
+#### Einmalig einrichten
+
+**1. Ordner und Dateien**
+
+```bash
+mkdir -p /opt/phpbackend && cd /opt/phpbackend
+nano compose.yaml            # Inhalt von compose.prod.yaml
+nano .env.prod.local         # Inhalt von .env.prod.example, Werte eintragen
+nano updateRestart.sh        # Inhalt von deploy/updateRestart.sh
+chmod 600 .env.prod.local
+chmod +x updateRestart.sh
+```
+
+**2. SSH-Schlüssel des Hosts für die Geräte**
+
+Eigener Schlüssel statt des persönlichen: der persönliche bleibt auf dem eigenen Rechner, und beide lassen sich
+getrennt widerrufen (jeweils nur die eine Zeile in `authorized_keys` löschen).
+
+```bash
+cd /opt/phpbackend
+ssh-keygen -t ed25519 -f ssh_key -N "" -C "phpbackend@docker-host"
+chmod 600 ssh_key
+cat ssh_key.pub
+```
+
+`-N ""` = keine Passphrase (das Backend kann keine eintippen), deshalb ist `chmod 600` umso wichtiger.
+
+Die Ausgabe von `cat ssh_key.pub` auf **jedem Gerät** als **zusätzliche Zeile** in die `authorized_keys` des
+Backend-Benutzers eintragen (der Benutzer aus der Spalte `username` in `device`, bei LXC 104 `michael`:
+`/home/michael/.ssh/authorized_keys`). Der eigene Schlüssel bleibt darüber stehen, beide funktionieren unabhängig.
+Siehe auch [Neues Gerät anbinden](geraet-anbinden.md).
+
+- Test: `ssh -i /opt/phpbackend/ssh_key michael@192.168.1.215 "sudo -n -l"` zeigt die beiden `apt-get`-Regeln ohne
+  Passwortabfrage
+
+**3. Anmeldung bei ghcr.io**
+
+Das Package ist privat, der Host braucht eine Anmeldung. Dafür gibt es einen GitHub-Token (classic) nur mit
+`read:packages`, er steht im Passwort-Manager, nicht in Dateien.
+
+```bash
+docker login ghcr.io -u miro1310      # bei "Password" den Token eingeben, Benutzername klein
+```
+
+Docker merkt sich das (`~/.docker/config.json`), das Update-Skript enthält **keinen** Token. Gilt auch für das
+C#-Backend.
+
+**4. Erster Start**
+
+```bash
+cd /opt/phpbackend
+docker compose config         # Test: keine Fehler
+bash updateRestart.sh
+```
+
+#### Update nach einem neuen Release
+
+1. Auf GitHub ein Release veröffentlichen (B2), warten, bis *Docker Image* unter Actions grün ist
+2. Auf dem Host:
+
+   ```bash
+   bash /opt/phpbackend/updateRestart.sh
+   ```
+
+Das Skript (`deploy/updateRestart.sh`):
+
+| Schritt | Warum |
+|---|---|
+| `docker compose pull` | neues `:latest` von ghcr.io holen |
+| `docker compose up -d --wait app` | `app` mit dem neuen Image starten und warten, bis er bereit ist |
+| `docker compose up -d worker` | Worker ebenfalls neu starten (hat sonst noch den alten Code) |
+| `doctrine:migrations:migrate` im Container | Live-DB auf den neuen Stand bringen. Bewusst hier und nicht automatisch beim Start: Ein Fehler fällt sofort auf, vorher ist ein Backup möglich |
+| `docker image prune -f` | alte Images aufräumen, sonst läuft die Platte mit der Zeit voll |
+| `set -e` | bricht beim ersten Fehler ab, statt mit halbem Update weiterzumachen |
+
+**Zurück zur vorherigen Version:** in `compose.yaml` `:latest` durch die alte Version ersetzen (z. B. `:0.1.0`), dann
+`docker compose up -d`. Achtung: Migrationen werden dabei **nicht** zurückgedreht.
+
+#### Kontrolle
+
+```bash
+cd /opt/phpbackend
+docker compose ps                     # beide Container "Up", app "healthy"
+docker compose logs -f worker         # Worker arbeitet die Schedules ab
+docker compose exec app php bin/console debug:scheduler
+```
+
+- Test: `http://192.168.1.8:8090` zeigt das Dashboard mit den Live-Daten
+- Test: nach spätestens 20 Minuten hat sich `updated_at` in `ressource` geändert (Worker läuft)
+- Test: nach einem Neustart des Docker-LXC laufen beide Container wieder von selbst
+
+**Nur EIN Worker:** Läuft lokal gleichzeitig `make worker-up`, arbeiten zwei Worker mit denselben Geräten (doppelte
+Abfragen, APT-Lock um 23:00). Lokal deshalb den Worker nur bewusst starten.
 
 **Anmeldung bei ghcr.io:** Das Package ist privat, der Host braucht eine Anmeldung. Dafür gibt es einen GitHub-Token
 (classic) nur mit `read:packages`, er steht im Passwort-Manager, nicht in Dateien. Auf dem Host einmal
@@ -424,4 +533,10 @@ möglich ist.
 | `Unknown component "DataTable"` (nur im Container) | Groß-/Kleinschreibung: Ordner muss `templates/components` heißen. Umbenennen in zwei Schritten: `git mv templates/Components templates/components-tmp`, dann `git mv templates/components-tmp templates/components` |
 | `db-pull-live`: `Access denied; you need … PROCESS privilege` | `--no-tablespaces` fehlt |
 | `db-pull-live`: `Access denied for user 'michael'@'…'` | Passwort falsch, oder `michael` darf sich von dieser IP nicht anmelden (`SELECT user, host FROM mysql.user;` auf LXC 104) |
+| `worker` ist `unhealthy`, `app` `healthy` | Der Worker erbt den Healthcheck des FrankenPHP-Images, der den Webserver prüft, den der Worker nicht startet. Beim Worker `healthcheck: disable: true` setzen (ist in beiden Compose-Dateien drin). Ob er arbeitet: `docker compose logs worker` |
+| Host: `pull access denied` / `unauthorized` bei `docker compose pull` | nicht bei ghcr.io angemeldet oder Token abgelaufen: `docker login ghcr.io -u miro1310` |
+| Host: `env file .env.prod.local not found` | Datei fehlt neben `compose.yaml` in `/opt/phpbackend` |
+| Host: Geräte-Sync scheitert mit Login-Fehler | `ssh_key.pub` fehlt in der `authorized_keys` des Geräte-Benutzers, Test aus B3 Schritt 2 |
+| Host: Seite unter `:8090` zeigt Fehler 500 | `docker compose logs app` bzw. `docker compose exec app tail -n 50 var/log/prod.log`, oft `DATABASE_URL` in `.env.prod.local` (Passwort mit Sonderzeichen URL-kodieren) |
+| SSH zum Host fragt nach Passwort, obwohl der Schlüssel eingetragen ist | Verbindung kommt von einem anderen Rechner (Prompt prüfen!) oder Rechte/Besitzer von `~/.ssh` (700) und `authorized_keys` (600) falsch |
 | `manifest unknown` bei `frankenphp:1-php8.5` | Tag gibt es nicht mehr/noch nicht, auf Docker Hub einen passenden wählen |

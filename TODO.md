@@ -142,14 +142,19 @@ unberührt). `Dockerfile` (Targets `dev`/`prod`), `compose.yaml`, `Makefile` und
 
 - [x] Alten GitHub-Token widerrufen, neuen (classic) nur mit `read:packages` angelegt, aus `Docker Proxmox.md` und
   `updateRestart.sh` entfernt (Obsidian-Doku aktualisiert)
-- [ ] Auf dem Host einmal `docker login ghcr.io -u miro1310` mit dem neuen Token (das Skript braucht dann keinen Token)
-- [ ] Ordner auf dem Host (z. B. `/opt/phpbackend`) mit `compose.prod.yaml`, Env-Datei und SSH-Key
-- [ ] Update-Skript: `docker compose pull` → `docker compose up -d` →
-  `docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction`
-- Test: kleine sichtbare Änderung pushen, Skript ausführen, Änderung ist ohne weitere Handgriffe online
-- Test: `docker compose exec app php bin/console debug:scheduler` zeigt die Termine in Europe/Berlin, nach 20 Minuten
-  hat sich `updated_at` in `ressource` geändert, nach einem Neustart des Hosts laufen beide Container wieder
-- Doku: Einrichtung des Hosts, Update-Ablauf, Fehlersuche (Logs mit `docker compose logs -f worker`)
+Anleitung Schritt für Schritt: `docs/deployment.md`, B3.
+
+- [x] Release `0.1.0` erstellt, Workflow *Docker Image* baut
+- [x] Update-Skript `deploy/updateRestart.sh` (pull → up → Migrationen → alte Images aufräumen)
+- [ ] Ordner `/opt/phpbackend` mit `compose.yaml` (= `compose.prod.yaml`), `.env.prod.local`, `updateRestart.sh`
+- [ ] Eigenen SSH-Schlüssel auf dem Host erzeugen, `ssh_key.pub` auf den Geräten in `authorized_keys` ergänzen
+- [ ] Einmal `docker login ghcr.io -u miro1310` mit dem neuen Token
+- [ ] Alte `docker login`-Zeile aus `/opt/docker-compose/updateRestart.sh` (C#-Backend) entfernen
+- [ ] Erster Start: `bash /opt/phpbackend/updateRestart.sh`
+- Test: `http://192.168.1.8:8090` zeigt das Dashboard mit Live-Daten, `debug:scheduler` zeigt Europe/Berlin, nach 20
+  Minuten hat sich `updated_at` in `ressource` geändert, nach einem Neustart des Docker-LXC laufen beide Container
+- Test: kleine sichtbare Änderung, neues Release, Skript ausführen → Änderung ist online
+- [x] Doku: `docs/deployment.md` B3 (Einrichtung, Update, Zurückrollen, Kontrolle, Fehlersuche)
 
 ## Phase 3: Funktionen
 
