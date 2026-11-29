@@ -2,6 +2,7 @@
 
 namespace App\Device\Service;
 
+use App\Device\Apt\AptCommand;
 use App\Device\Apt\AptUpgradeParser;
 use App\Device\Dto\Packages;
 use App\Device\Dto\RessourceDto;
@@ -93,6 +94,35 @@ class DeviceService
         return false;
     }
 
+    public function refreshPackageLists(OutputInterface $output, ?string $deviceName = null): bool
+    {
+        $devices = $this->getDevices($deviceName);
+
+        $output->writeln("Getting device package lists...");
+        $output->writeln("Devices count: " . count($devices));
+
+        if ($deviceName !== null && count($devices) === 0) {
+            $output->writeln("No devices found.");
+            return false;
+        }
+
+        $failed = 0;
+
+        foreach ($devices as $device) {
+
+            if (!$this->refreshPackageListsForDevice($output, $device)) {
+                $failed++;
+                continue;
+            };
+        }
+        if ($failed === 0) {
+
+            return true;
+        }
+        $output->writeln("For " . $failed . " devices failed to refresh package list.");
+        return false;
+    }
+
     private function getDeviceUpdates(OutputInterface $output, Device $device): Packages|false
     {
         $host = $device->getHost();
@@ -105,12 +135,12 @@ class DeviceService
         try {
             $ssh = $this->sshConnection->connection($host, $user, $port);
 
-            $packages = $this->aptUpgradeParser->parseUpdateList($ssh->exec('apt-get -s upgrade'));
+            $packages = $this->aptUpgradeParser->parseUpdateList($ssh->exec(AptCommand::SIMULATE_UPGRADE));
             $output->writeln("Device '" . $device->getName() . "' has " . $packages->getCount() . " Update(s)");
+            $output->writeln("Device updates are synced.");
         } catch (\Throwable $exception) {
             $output->writeln("<error>Device '" . $device->getName() . "' failed: " . $exception->getMessage() . "</error>");
         } finally {
-            $output->writeln("Device updates are synced.");
             $this->closeConnection($ssh, $output, $host);
 
             return $packages ?? false;
@@ -137,11 +167,11 @@ class DeviceService
                 . "cat /proc/uptime; echo '====='; "                                        // Uptime
                 . "cat /etc/os-release"                                                     // OS-Release
             ));
+            $output->writeln("Device resources for '" . $device->getName() . "' received successfully.");
         } catch (\Throwable $exception) {
             $output->writeln("<error>Device '" . $device->getName() . "' failed: " . $exception->getMessage() . "</error>");
         } finally {
             $this->closeConnection($ssh, $output, $host);
-            $output->writeln("Device resources for '" . $device->getName() . "' received successfully.");
 
             return $ressource ?? false;
         }
@@ -188,7 +218,7 @@ class DeviceService
 
         /** @var Ressource $entity */
         $entity = $this->ressourceRepository->findOneBySpecification(new RessourceByDeviceIdSpecification($deviceId)) ?? new Ressource($device);
-//        dd($ressource);
+
         $entity->setUptimeSeconds($ressource->uptimeSeconds);
 
         $entity->setOsName($ressource->osRelease->name);
@@ -213,5 +243,34 @@ class DeviceService
 
         $this->entityManager->persist($entity);
         $this->entityManager->flush();
+    }
+
+    private function refreshPackageListsForDevice(OutputInterface $output, Device $device): bool
+    {
+        $host = $device->getHost();
+        $port = $device->getPort();
+        $user = $device->getUsername();
+
+        $output->writeln("Connecting to host: " . $host . " with User: " . $user);
+        $ssh = null;
+        $succeeded = false;
+        try {
+            $ssh = $this->sshConnection->connection($host, $user, $port);
+            $ssh->setTimeout(AptCommand::REFRESH_PACKAGE_LISTS_TIMEOUT_SECONDS + 30);
+            $exec = $ssh->exec(AptCommand::REFRESH_PACKAGE_LISTS);
+            $succeeded = $ssh->getExitStatus() === 0;
+
+            if ($succeeded) {
+                $output->writeln("Refreshing device package list for '" . $device->getName() . "' was successfully.");
+            } else {
+                $output->writeln("Refreshing device package list for '" . $device->getName() . "'exits with status: " . $ssh->getExitStatus() . "***" . " Error: " . $exec);
+            }
+        } catch (\Throwable $exception) {
+            $output->writeln("<error>Device '" . $device->getName() . "' failed: " . $exception->getMessage() . "</error>");
+        } finally {
+            $this->closeConnection($ssh, $output, $host);
+
+            return $succeeded;
+        }
     }
 }

@@ -1,91 +1,191 @@
 # TODO
 
-Stand: 25.11.2026, Branch `feature/add-connection`
+Stand: 28.11.2026, Branch `feature/add-connection`
 
-## Erledigt
+Reihenfolge: erst Phase 1 (Paketlisten aus dem Code), dann Phase 2 (Server), danach Phase 3 (Funktionen).
+Jeder Schritt endet mit einem Test, an dem man sieht, dass er fertig ist.
 
-- [x] `app:device:sync-updates [name]` – Update-Infos per SSH (`apt-get -s upgrade`) abrufen
-- [x] Fehlerbehandlung pro Gerät: Ein nicht erreichbares Gerät bricht den Lauf nicht ab, Exit-Code 1 bei Fehlern
-- [x] Entity `DeviceUpdate` (1:n zu `Device`), bei Erfolg wird die Liste ersetzt, bei Fehler bleibt sie unverändert
-- [x] Unit-Tests für `DeviceService` (unbekanntes Gerät, offline, falscher User, gemischt, Erfolg)
-- [x] Symfony Scheduler: täglich 23:00 `app:device:sync-updates` (`src/Schedule.php`)
-- [x] Doku nach `docs/` aufgeteilt
+**Grundsatz:** Alles zuerst nur für **ein** Gerät (LXC 104) fertig machen. Die Einrichtung auf dem Gerät wird dabei
+gleich **vollständig** gemacht (auch die Regel für das spätere Upgrade), damit jedes Gerät nur **einmal** angefasst
+werden muss. Weitere Geräte werden später nur noch nach der Checkliste in `docs/` eingerichtet.
 
-## Als Nächstes: Systemwerte (RAM, Swap, Festplatte, CPU, Uptime)
+## Phase 1: Paketlisten aus dem Code aktualisieren (`apt-get update`)
 
-Befehle und Ausgaben sind auf dem MySQL-Container (192.168.1.215, LXC 104) geprüft.
+Hintergrund: `apt-get -s upgrade` vergleicht nur mit den lokalen Paketlisten. Sind die alt, zeigt das Dashboard alte
+Updates. Bekanntes Problem: ein hängendes `apt-get update` hält den APT-Lock, der nächste Lauf scheitert („Could not get
+lock …“).
 
-**Aufbau (entschieden):**
+### 1.1 LXC 104 einmalig vollständig einrichten
 
-- Getrennt von den Updates: eigener Command `app:device:sync-resources` und eigener Schedule-Eintrag (z. B.
-  `every('15 minutes')`), Updates bleiben bei täglich 23:00
-- Jeder Lauf öffnet eine Verbindung pro Gerät. Innerhalb des Ressourcen-Laufs alle Befehle in **einem** `exec()`
-- Gemeinsamen Ablauf (Geräte laden → verbinden → abfragen → speichern → Fehler zählen → trennen) nicht kopieren,
-  sondern einmal bauen (z. B. zwei Services + gemeinsamer Baustein mit Callable)
-- Namen: `fetch…` statt `get…` für Methoden, die per SSH holen (`fetchResourceUsage()`, `fetchUpdates()`); DTO
-  `ResourceUsage`; Methode, DTO und Entity einheitlich benennen
-- Eigener Parser `ResourceUsageParser` (nicht in den `AptUpgradeParser`): bekommt die ganze Ausgabe, teilt an den
-  Trennzeilen, private Methode pro Abschnitt
-- Bei kurzem Intervall: SSH-Timeout setzen und/oder Lock, damit sich Läufe nicht überlappen
+Alles auf dem **Gerät** als root (`pct enter 104` auf dem Proxmox-Host). Eine root-Sitzung offen lassen, solange an
+sudoers gearbeitet wird.
 
-- [ ] Command `app:device:sync-resources` + Eintrag in `src/Schedule.php`
-- [ ] Gemeinsamen Ablauf für beide Syncs herausziehen, `getDeviceUpdates()` → `fetchUpdates()`
-- [x] Alle Ressourcen-Befehle in **einem** `exec()` mit Trennzeilen `=====` abfragen (`DeviceService`, Reihenfolge:
-  meminfo → df → CPU → uptime)
-- [x] `RessourceUsageParser::parseRessourceList()` teilt an den Trennern auf, private Methode pro Abschnitt, gibt
-  `Ressource` zurück (kein Array)
-- [x] DTOs (`readonly`, Constructor Promotion, verschachtelt) in `src/Device/Dto/`: `Ressource` mit `MemoryUsage`,
-  `DiskUsage`, `CpuUsage`, `upTime`
-  - Hinweis: Im Plan hieß das DTO `ResourceUsage`, im Code jetzt `Ressource`. Entscheiden, ob umbenannt wird
-    (Methode, DTO und Entity einheitlich)
-- [x] **Parser `/proc/meminfo`** → `MemoryUsage` mit `getMemUsed()` / `getSwapUsed()`
-  - nur `MemTotal`, `MemAvailable`, `SwapTotal`, `SwapFree` verwenden (andere Felder zeigen im LXC teils Host-Werte)
-  - RAM belegt = `MemTotal − MemAvailable` (nicht `MemFree`)
-  - Swap belegt = `SwapTotal − SwapFree`
-  - Stolperfallen: Zeilen ohne `kB` (`HugePages_*`), Klammern im Schlüssel (`Active(anon)`)
-- [x] **Parser `df -P -B1 /`** → `DiskUsage`
-  - Datenzeile per Position (Zeile nach der Kopfzeile), **nicht** nach `/dev/` oder `Filesystem` suchen (ZFS,
-    overlay, NFS bzw. deutsche Locale „Dateisystem“)
-  - `Used + Available ≠ 1-blocks` (reservierte Blöcke)
-- [x] **Parser CPU über `/sys/fs/cgroup/cpu.stat`** → `CpuUsage` mit `getUsagePercent()`
-  - zwei Messungen von `usage_usec` mit `date +%s%N` dazwischen, auf dem Gerät gemessen
-  - Auslastung = Δ`usage_usec` / (Δzeit in µs × Kerne)
-  - Kerne: `cpu.max` = `max ...` → `nproc`, sonst Kontingent ÷ Periode (`float`, z. B. 1,5)
-  - **nicht** `/proc/loadavg` verwenden: zeigt im LXC die Werte des Hosts
-- [ ] **Uptime über `/proc/uptime`** (Parsen läuft schon inline in `parseRessourceList`)
-  - nur die erste Zahl (Sekunden seit dem Start); die zweite ist die Leerlaufzeit aller Kerne, im LXC wegen lxcfs ≈
-    gleich
-  - prüfen, ob LXC 104 wirklich die Container-Uptime liefert (mit der Proxmox-Oberfläche vergleichen)
-  - entscheiden: Sekunden speichern oder `bootedAt = jetzt − uptime` (bleibt stabil, Neustart erkennbar)
-- [ ] `dd($ressource)` in `DeviceService` entfernen
-- [ ] Parser-Tests mit den echten Ausgaben als Testdaten (wie `AptUpgradeParserTest`)
-  - CPU-Messung LXC 104: Δusage 7199 µs, Δzeit 1002010542 ns, 3 Kerne, `max 100000` → ≈ 0,24 %
-    (`assertEqualsWithDelta`)
-  - zusätzlich `cpu.max` = `150000 100000` → 1,5 Kerne
-  - Randfälle: fehlender Abschnitt (kein Trenner), Feld in meminfo fehlt (`array_find` → `null`)
-- [ ] Entity für den aktuellen Stand (z. B. `DeviceResourceUsage`, 1:1 zu `Device`) + Migration
-  - Einheit festlegen: kB mit `INT` oder Byte mit `bigint` (Byte passt **nicht** in `INT`: max. ca. 2 GB)
-  - **Felder überschreiben statt löschen und neu anlegen**, sonst wachsen die IDs bei jedem Lauf
-- [ ] Tests für den Ressourcen-Sync (`exec`-Stub mit `willReturnCallback` je nach Befehl)
-- [ ] Entscheiden: Zählt ein Teilfehler (z. B. nur CPU fehlt) als „Gerät fehlgeschlagen“?
-- [ ] Doku in `docs/` ergänzen
+- [x] APT-Version prüfen (`apt-get --version`), `DPkg::Lock::Timeout` gibt es ab 1.9.11
+    - aktuelles Gerät hat 2.7.14 (amd64)
+- [x] Prüfen, mit welchem Benutzer PHP sich verbindet (Spalte `username` in `device`), ggf. eigenen Benutzer anlegen
+  statt `root`
+- [x] `sudo` installiert? (`command -v sudo`, sonst `apt install sudo`), Pfad von `apt-get` prüfen
+  (`command -v apt-get`, meist `/usr/bin/apt-get`)
+- [x] sudoers-Datei **mit beiden Regeln** anlegen: `visudo -f /etc/sudoers.d/phpbackend`
 
-## Offene Punkte / Aufräumen
+ ```
+  Defaults:deviceuser env_keep += "DEBIAN_FRONTEND"
+  deviceuser ALL=(root) NOPASSWD: /usr/bin/apt-get -o DPkg\:\:Lock\:\:Timeout\=60 update -qq
+  deviceuser ALL=(root) NOPASSWD: /usr/bin/apt-get -o DPkg\:\:Lock\:\:Timeout\=60 -y -o Dpkg\:\:Options\:\:\=--force-confdef -o Dpkg\:\:Options\:\:\=--force-confold upgrade
+  ```
 
-- [ ] `SshConnection.php:7` – PHPUnit-Import entfernen, Rückgabetyp nur `SSH2`
-- [ ] `DeviceService::getDeviceUpdates()` – `Packages|false` → `?Packages`
-- [ ] `Device::setUpdates()` entfernen (Liste nur über `getUpdates()->clear()/add()` ändern)
-- [ ] Test: Bei einem fehlgeschlagenen Gerät wird kein `flush()` aufgerufen (`createMock` + `expects($this->never())`)
-- [ ] Gerät „Php Backend“ in der Tabelle `device` umbenennen (ist die MySQL-DB)
-- [ ] Altlasten aus dem Shop-Projekt: README-Titel, `KONZEPT.md`, `/products` in `docs/setup.md`, Fixture-Hinweis zu
-  `Category`
-- [ ] Zeitzone für den Scheduler beim Deployment prüfen (Docker meist UTC), ggf. `Europe/Berlin` mitgeben
+    - `deviceuser` durch den echten Benutzer ersetzen
+    - `:` und `=` in den Argumenten mit `\` maskieren (nur in der sudoers-Datei, nicht im echten Befehl)
+    - **kein Punkt im Dateinamen**, sonst wird die Datei stillschweigend ignoriert
+    - **keine Platzhalter** wie `apt-get *` (sonst wäre auch `apt-get install` erlaubt → root)
+    - `env_keep` lässt `DEBIAN_FRONTEND` durch, das `sudo` sonst entfernt (nötig, damit das Upgrade nie nachfragt)
+    - Entscheidung `upgrade` statt `full-upgrade`: installiert keine neuen Abhängigkeiten und entfernt nichts
+
+- [x] Prüfen: `visudo -cf /etc/sudoers.d/phpbackend` → „parsed OK“, Rechte `0440 root root`
+- [x] Die beiden Befehle festlegen, die PHP später **genau so** schickt:
+    - Paketlisten: `timeout 120 sudo -n apt-get -o DPkg::Lock::Timeout=60 update -qq`
+    - Upgrade: `DEBIAN_FRONTEND=noninteractive timeout 3600 sudo -n apt-get -o DPkg::Lock::Timeout=60 -y -o
+      Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade`
+    - `timeout` beendet den Prozess auf dem Gerät (Lock wird frei), auch wenn PHP schon aufgegeben hat. Beim Upgrade
+      großzügig wählen: Ein Abbruch mitten in `dpkg` hinterlässt ein halb installiertes System (`dpkg --configure -a`
+      nötig)
+    - `-n`: ohne Berechtigung sofort abbrechen statt auf ein Passwort zu warten
+- Test: als SSH-Benutzer zeigt `sudo -n -l` genau die beiden Regeln
+- Test: `ssh <user>@<host> "timeout 120 sudo -n apt-get -o DPkg::Lock::Timeout=60 update -qq; echo EXIT=\$?"` gibt
+  `EXIT=0` ohne Passwortabfrage
+- Test (Gegenprobe): `sudo -n apt-get install htop` wird abgelehnt
+- Optional: das Upgrade einmal von Hand mit dem genauen Befehl auslösen, `echo $?` gibt 0
+
+### 1.2 Checkliste „Neues Gerät anbinden“ in `docs/`
+
+Damit weitere Geräte später ohne Nachdenken eingerichtet werden können.
+
+- [x] Alle Schritte aus 1.1 als Checkliste (`docs/geraet-anbinden.md`): Benutzer, öffentlicher SSH-Schlüssel in `authorized_keys`, `sudo`,
+  sudoers-Datei (vollständiger Inhalt zum Kopieren), Prüfung mit `visudo -cf`, Tests per `ssh … "…; echo EXIT=\$?"`
+- [x] Die beiden Befehle aus PHP im Code an **einer** Stelle halten (`src/Device/Apt/AptCommand.php`) (z. B. Klassenkonstanten) und in der Doku darauf
+  verweisen, damit sudoers-Regel und PHP-Befehl nicht auseinanderlaufen
+- Test: Die Checkliste noch einmal Schritt für Schritt gegen LXC 104 durchgehen, alles stimmt
+
+### 1.3 Eigener Baustein: Paketlisten aktualisieren
+
+Getrennt vom Auslesen der Updates (eigene Methode, eigener Command, eigener Schedule-Eintrag). Kombiniert wird erst
+eine Ebene höher, z. B. später im Handler für den Button „Jetzt prüfen“ (erst aktualisieren, dann auslesen).
+
+- [x] Eigene Methode im Service, z. B. `refreshPackageLists()` (getrennt vom Auslesen per `apt-get -s upgrade`)
+- [x] Exit-Code prüfen (`$ssh->getExitStatus()`), Fehler (Lock, kein Netz) pro Gerät zählen wie beim Sync
+- [x] SSH-Timeout in PHP etwas länger als das `timeout` auf dem Gerät (z. B. 150 s zu 120 s)
+- [x] Eigener Command, z. B. `app:device:refresh-package-lists [name]`
+- [x] Eigener Eintrag in `src/Schedule.php`, mit Abstand **vor** `app:device:sync-updates` (z. B. 22:30 und 23:00),
+  der Abstand muss größer sein als das `timeout`
+    - Solange nur LXC 104 eingerichtet ist, schlägt der Job für alle anderen Geräte fehl (die übrigen laufen weiter)
+- Test: `php bin/console app:device:refresh-package-lists <name>` gegen LXC 104, danach ist das Datum in
+  `/var/lib/apt/lists/` aktuell und es läuft kein `apt`-Prozess mehr (`ps -eo pid,etime,cmd | grep [a]pt`)
+- Test: `php bin/console debug:scheduler` zeigt beide Einträge mit dem richtigen Abstand
+
+### 1.4 Unit-Tests
+
+- [ ] `refreshPackageLists()`: Exit-Code 0 → Erfolg, Exit-Code ≠ 0 → Gerät zählt als fehlgeschlagen, die anderen
+  Geräte laufen weiter
+- Test: `php bin/phpunit` ist grün
+
+## Phase 2: Auf dem lokalen Server lauffähig machen (inkl. Deployment)
+
+### 2.1 Absichern, bevor die App im Netz steht
+
+- [ ] Alle Routen hinter den Login, nur die Login-Seite bleibt öffentlich (`access_control` in `security.yaml`)
+- [ ] Mit `php bin/console debug:router` prüfen, welche URL zu welcher Seite gehört, vor allem `/`
+- Test: in einem privaten Fenster führt jede URL außer dem Login zur Login-Seite
+
+### 2.2 Zielumgebung festlegen
+
+- [ ] Entscheiden: eigener LXC mit Nginx + PHP-FPM oder Docker im LXC (`compose.yaml` ist vorhanden)
+- Die Datenbank bleibt auf LXC 104
+
+### 2.3 Server einrichten
+
+- [ ] PHP mit den nötigen Extensions, Composer, Webserver
+- [ ] `.env.local`: `APP_ENV=prod`, `APP_SECRET`, `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, Pfad zum SSH-Key
+- [ ] SSH-Key mit `chmod 600` ablegen, Besitzer ist der Benutzer, unter dem PHP läuft
+- [ ] Zeitzone `Europe/Berlin` setzen (sonst läuft der 23:00-Job zur falschen Zeit)
+- Test: Login und Dashboard funktionieren im Browser
+
+### 2.4 Deployment-Befehl
+
+- [ ] Shell-Skript (z. B. `bin/deploy.sh`), kein Symfony-Command: `bin/console` geht erst nach `composer install`
+- [ ] Ablauf: `git pull` → `composer install --no-dev --optimize-autoloader` → Assets bauen (`npm ci && npm run build`,
+  oder lokal/CI bauen und hochladen) → `doctrine:migrations:migrate --no-interaction`
+  → `cache:clear` → `messenger:stop-workers`
+- Test: kleine sichtbare Änderung committen, Skript ausführen, Änderung ist ohne weitere Handgriffe online
+
+### 2.5 Worker dauerhaft betreiben
+
+- [ ] systemd-Unit für den Scheduler-Worker (`messenger:consume scheduler_default --time-limit=3600
+  --memory-limit=128M`, `Restart=always`), siehe `docs/scheduler.md`
+- [ ] Nur **ein** Worker für den Scheduler, sonst laufen die Jobs doppelt
+- Test: `debug:scheduler` zeigt die nächsten Termine, nach 20 Minuten hat sich `updated_at` in `ressource`
+  geändert, nach einem Neustart des Servers läuft der Worker wieder von selbst
+
+## Phase 3: Funktionen
+
+### 3.1 Geräteseite
+
+- [ ] Liste aller Geräte
+- [ ] Gerät hinzufügen und bearbeiten (Symfony Forms)
+- Bis dahin Geräte auf dem Server per SQL anlegen
+
+### 3.2 Weitere Geräte anbinden
+
+- [ ] Jedes weitere Gerät **einmal** nach der Checkliste aus 1.2 einrichten (inkl. Upgrade-Regel)
+- [ ] Gerät über die Geräteseite anlegen
+- Test: `app:device:refresh-package-lists` läuft für alle Geräte ohne Fehler
+
+### 3.3 Detailseite eines Geräts mit seinen Updates
+
+- [ ] Updates und Ressource per Fetch-Join mitladen (Specification mit `leftJoin` + `addSelect`)
+- Test: im Profiler unter Doctrine nur eine Abfrage, egal wie viele Updates
+
+### 3.4 Buttons „Alles aktualisieren“ und „Dieses Gerät aktualisieren“ (Ressourcen + Updates)
+
+- [ ] Messenger `async` nutzen (Transport ist in `messenger.yaml` schon angelegt)
+- [ ] Message-Klassen + Handler, pro Gerät eine eigene Nachricht (Retry und Failure-Queue pro Gerät)
+- [ ] Buttons nur per POST mit CSRF-Token
+- [ ] Zweiter Worker für `async` (getrennt vom Scheduler-Worker)
+- [ ] Schedule von `RunCommandMessage` auf dieselben Nachrichten umstellen (ggf. `RedispatchMessage` nach `async`)
+- Test: Klick auf den Button antwortet sofort, kurz danach sind `updated_at` bzw. die Update-Liste aktuell
+
+### 3.5 Gerät per Button upgraden (nur angemeldet)
+
+- [ ] Nur angemeldet, nur POST, CSRF-Token
+- [ ] Upgrade-Befehl aus 1.1 verwenden (sudoers-Regel ist auf den Geräten schon vorhanden), SSH-Timeout in PHP
+  länger als das `timeout` auf dem Gerät
+- [ ] Lock pro Gerät (Symfony Lock), damit nie zwei Upgrades oder Upgrade + Sync gleichzeitig laufen
+- [ ] Status in der DB (pending / running / success / failed), danach Update-Liste neu einlesen
+- Test: Upgrade auf einem Testgerät auslösen, Status wechselt bis „success“, Update-Liste ist danach leer
+
+### 3.6 Hinweis: `full-upgrade` / `autoremove` von Hand auf dem Gerät nötig
+
+Entscheidung: `full-upgrade` und `autoremove` laufen **nicht** über das Dashboard (können Pakete entfernen), sondern von
+Hand auf dem Gerät. Das Dashboard zeigt nur an, **wann** das sinnvoll ist. Keine zusätzliche sudoers-Regel nötig.
+
+Beides steht schon in der Ausgabe von `apt-get -s upgrade`, die der Sync ohnehin abruft (kein zusätzlicher Befehl):
+
+- `The following packages have been kept back:` → `full-upgrade` sinnvoll
+- `The following packages were automatically installed and are no longer required:` → `autoremove` möglich
+- Ubuntu: `The following upgrades have been deferred due to phasing:` → **kein** Handlungsbedarf (Phased Updates
+  kommen nach ein paar Tagen von selbst), nicht als „kept back“ zählen
+
+- [ ] Befehl mit fester Sprache ausführen (`LC_ALL=C apt-get -s upgrade`), sonst ändern sich die Texte je nach Locale
+- [ ] `AptUpgradeParser` um die drei Abschnitte erweitern (Paketnamen stehen eingerückt in den Zeilen danach)
+- [ ] Ergebnis speichern (z. B. Listen oder Anzahl zurückgehaltener / überflüssiger Pakete am Gerät), Migration
+- [ ] Hinweis in der Geräteliste bzw. auf der Detailseite, z. B. „2 Pakete zurückgehalten → `sudo apt full-upgrade`“
+  und „3 Pakete überflüssig → `sudo apt autoremove`“
+- Test: Parser-Tests mit echter Ausgabe als Testdaten (je ein Fall mit kept back, mit autoremove, mit phasing, ohne
+  alles)
+- Test: Auf LXC 104 nach dem Hinweis `full-upgrade` bzw. `autoremove` von Hand ausführen, nach dem nächsten Sync ist
+  der Hinweis weg
 
 ## Später / im Hinterkopf
 
-- [ ] Worker auf dem Server dauerhaft betreiben (eigener Container mit `restart: unless-stopped`, systemd oder
-  Supervisor), siehe `docs/scheduler.md`
-- [ ] Verlauf für CPU/RAM → InfluxDB + Grafana statt MySQL
 - [ ] Alternative für Container-Werte: Proxmox-API (`/nodes/<node>/lxc/<id>/status/current`)
 - [ ] ID-Wachstum in `device_update` beobachten. Falls nötig: `bigint`, Abgleich statt delete+insert oder
   zusammengesetzter Schlüssel (`device_id`, `name`). **Kein** `TRUNCATE` (Daten nicht erreichbarer Geräte gingen
