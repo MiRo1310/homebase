@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dashboard\Controller;
 
-use App\Dashboard\Table\DeviceTable;
+use App\Device\Table\DeviceResourcesTable;
 use App\Entity\Device;
 use App\Repository\Device\DeviceRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,6 +25,6 @@ class DashboardController extends AbstractController
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
 
-        return $this->render('dashboard/index.html.twig', ["devicesTable" => new DeviceTable($devices)]);
+        return $this->render('dashboard/index.html.twig', ["devicesTable" => new DeviceResourcesTable($devices)]);
     }
 }

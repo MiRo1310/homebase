@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dashboard\Table;
+namespace App\Device\Table;
 
 use App\Components\Datatable\Column;
 use App\Components\Datatable\Table;
@@ -9,7 +9,7 @@ use App\Components\Datatable\UsageBarColumn;
 use App\Entity\Device;
 
 /** @extends Table<Device> */
-class DeviceTable extends Table
+class DeviceResourcesTable extends Table
 {
 
     /**
@@ -28,8 +28,8 @@ class DeviceTable extends Table
             new UsageBarColumn("Disk Usage", fn(Device $d) => ["total" => $d->getRessource()?->getDiskUsed() + $d->getRessource()?->getDiskAvailable(), "current" => $d->getRessource()?->getDiskUsed()]),
 
             new TextColumn("Updates", fn(Device $d) => $d->getUpdates()->count()),
-            new TextColumn("Erstellt am", fn(Device $d) => $d->getCreatedAt()),
-            new TextColumn("Geändert am", fn(Device $d) => $d->getUpdatedAt()),
+
+            new TextColumn("Aktualisiert um", fn(Device $d) => $d->getRessource()->getUpdatedAt()),
         ];
     }
 

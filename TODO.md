@@ -224,6 +224,15 @@ Beides steht schon in der Ausgabe von `apt-get -s upgrade`, die der Sync ohnehin
 
 ## Später / im Hinterkopf
 
+- [ ] Selbst-Update per Button aus dem Frontend (PhpBackend und C#-Backend): App verbindet sich per SSH als
+  `phpbackend` mit dem Docker-LXC und ruft `sudo -n /opt/phpbackend/updateRestart.sh` auf.
+  - sudoers auf dem Docker-LXC um eine Zeile ergänzen: `phpbackend ALL=(root) NOPASSWD: /opt/phpbackend/updateRestart.sh`
+    (für das C#-Backend eine weitere Zeile mit dessen Skriptpfad)
+  - Skript bleibt `root:root`, `chmod 755`, `/opt/phpbackend` für `phpbackend` nicht beschreibbar (sonst root über das
+    Skript)
+  - Skript losgelöst starten (`nohup … &` oder `systemd-run`), weil es den eigenen Container ersetzt
+  - Nur nach Login, POST + CSRF (vorher 2.1 erledigen)
+  - Alternative ohne Button: Watchtower aktualisiert automatisch, sobald ein neues Image auf ghcr.io liegt
 - [ ] Bitwarden einrichten (Cloud, EU-Region, 2FA), dann GitHub-Token und SSH-Schlüssel aus dem lokalen Skript entfernen
   und nur noch dort aufbewahren. Ebenso `APP_SECRET`, DB-Passwörter (`LIVE_DB_PASSWORD`, `.env.prod.local`)
 - [ ] Projekt evtl. ins WSL-Dateisystem umziehen (z. B. `~/projects/PhpBackend`): schnelleres Volume im Dev-Container,
