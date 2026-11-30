@@ -336,7 +336,7 @@ Unterschiede zur lokalen `compose.yaml`:
 | Werte direkt in `environment:` | `env_file: .env.prod.local` | echte Geheimnisse (`APP_SECRET`, DB-Passwort) gehören nicht ins Repository |
 | `worker` mit Profil | `worker` immer an | live soll der Scheduler laufen. Nur **ein** Worker, sonst laufen Jobs doppelt |
 | `restart` nur beim Worker | `restart: unless-stopped` bei beiden | startet nach Absturz und nach Neustart des Hosts wieder |
-| SSH-Key `C:/Users/…` | `./ssh_key` | Pfad auf dem Linux-Host, neben der Compose-Datei |
+| SSH-Key `C:/Users/…` | `./ssh_key`, lange Schreibweise mit `create_host_path: false` | Pfad auf dem Linux-Host, neben der Compose-Datei. Fehlt die Datei, bricht `docker compose up` mit `bind source path does not exist` ab, statt still einen leeren Ordner anzulegen |
 | Port 8000 | **8090** | auf dem Docker-Host belegt: 3306, 5095 (C#-Backend), 9443 (Portainer). Anderer Port: `APP_PORT=… docker compose -f compose.prod.yaml up -d` |
 
 `.env.prod.local` aus der Vorlage `.env.prod.example`:
@@ -420,6 +420,19 @@ chmod +x updateRestart.sh
 
 **2. SSH-Schlüssel des Hosts für die Geräte**
 
+> ⚠️ **Der private Schlüssel muss im Projektordner liegen: `/opt/phpbackend/ssh_key`**, nicht in `~/.ssh/`.
+> `compose.yaml` bindet ihn mit `./ssh_key` ein, also relativ zum Projektordner. Fehlt die Datei dort, legt Docker
+> beim Erstellen des Containers an dieser Stelle einen **leeren Ordner** an, und der Worker meldet
+> `Is a directory` / `Unable to read key`.
+>
+> Warum nicht `~/.ssh/`: Der Schlüssel gehört der Anwendung, nicht einem Benutzer. So liegt alles zum Projekt in einem
+> Ordner (sichern, umziehen), und der persönliche Schlüssel von root bleibt getrennt. Wer ihn trotzdem unter
+> `/root/.ssh/` haben will, muss die Volume-Zeile anpassen, z. B. `- /root/.ssh/phpbackend_key:/run/secrets/ssh_key:ro`.
+>
+> Nicht verwechseln: `/home/phpbackend/.ssh/authorized_keys` ist der **Linux-Benutzer** `phpbackend`. Dorthin kommt nur
+> die **öffentliche** Zeile aus `ssh_key.pub` (weil der Docker-LXC selbst als Gerät eingetragen ist), nie der private
+> Schlüssel.
+
 Eigener Schlüssel statt des persönlichen: der persönliche bleibt auf dem eigenen Rechner, und beide lassen sich
 getrennt widerrufen (jeweils nur die eine Zeile in `authorized_keys` löschen).
 
@@ -499,6 +512,76 @@ docker compose exec app php bin/console debug:scheduler
 **Nur EIN Worker:** Läuft lokal gleichzeitig `make worker-up`, arbeiten zwei Worker mit denselben Geräten (doppelte
 Abfragen, APT-Lock um 23:00). Lokal deshalb den Worker nur bewusst starten.
 
+### B4. Spickzettel: Befehle auf dem Docker-Host
+
+Alles als root in `/opt/phpbackend` (`cd /opt/phpbackend`). Gleiche Liste im Obsidian-Vault unter
+`Proxmox Container/PhpBackend Docker.md`.
+
+**Update und Container**
+
+| Was | Befehl |
+|---|---|
+| Update nach einem Release | `bash updateRestart.sh` |
+| Status | `docker compose ps` |
+| Logs App / Worker | `docker compose logs -f app` / `docker compose logs -f worker` |
+| `.env.prod.local` geändert | `docker compose up -d --force-recreate` |
+| `ssh_key` **neu angelegt** (gelöscht + neu erzeugt) | `docker compose up -d --force-recreate` |
+| Konfiguration prüfen | `docker compose config` |
+| Shell im Container | `docker compose exec app bash` |
+
+Warum `--force-recreate` und nicht `restart`: Die Env-Datei wird nur beim **Erstellen** eines Containers gelesen. Und
+einzeln eingebundene Dateien (`./ssh_key`) bindet Docker als konkrete Datei, nicht über den Namen: wird sie gelöscht
+und neu angelegt, sieht der laufende Container noch die alte. Wird nur der Inhalt überschrieben, reicht nichts.
+
+**Symfony im Container**
+
+| Was | Befehl |
+|---|---|
+| Zeitplan prüfen (Zeiten mit `+0100`) | `docker compose exec app php bin/console debug:scheduler` |
+| Sync von Hand | `docker compose exec app php bin/console app:device:sync-ressource` |
+| Paketlisten von Hand | `docker compose exec app php bin/console app:device:refresh-package-lists` |
+| Updates von Hand | `docker compose exec app php bin/console app:device:sync-updates` |
+| Migrationen | `docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction` |
+| Welche Werte kommen an? | `docker compose exec app printenv APP_SECRET` (bzw. andere Variable) |
+| prod-Log | `docker compose exec app tail -n 50 var/log/prod.log` |
+
+**SSH-Schlüssel des Hosts (neu) erzeugen**
+
+```bash
+cd /opt/phpbackend
+rm -f ssh_key ssh_key.pub
+ssh-keygen -t ed25519 -f ssh_key -N "" -C "phpbackend-worker@docker-lxc"
+chmod 600 ssh_key
+cat ssh_key.pub                                # Zeile auf jedem Gerät in authorized_keys ergänzen
+docker compose up -d --force-recreate          # neue Datei -> Container neu erstellen
+```
+
+- Schlüssel **im Projektordner `/opt/phpbackend`** erzeugen (deshalb das `cd` davor), **nicht** in `~/.ssh/`. Sonst
+  fehlt `./ssh_key`, und Docker legt dafür einen leeren Ordner an (`Is a directory`)
+- Schlüssel immer **direkt auf dem Host erzeugen**, nicht von Windows hineinkopieren. Beim Kopieren entstehen leicht
+  Windows-Zeilenenden oder umgebrochene Zeilen → `Load key "ssh_key": error in libcrypto`
+- `-C` ist nur ein Kommentar (Beschriftung in `authorized_keys`), kein Benutzer
+- Unter root erzeugen ist richtig: Datei gehört root, `chmod 600`, der Container läuft als root und kann sie lesen
+- Der Container braucht nur den **privaten** Schlüssel (`SSH_PATH`), der öffentliche gehört auf die Geräte
+
+**Prüfen, ob ein Gerät den Schlüssel akzeptiert**
+
+```bash
+ssh -i ssh_key michael@192.168.1.215 "echo ok"             # -> ok, ohne Passwort
+ssh -i ssh_key michael@192.168.1.215 "sudo -n -l"          # -> die beiden apt-get-Regeln
+docker compose exec app head -1 /run/secrets/ssh_key       # -> -----BEGIN OPENSSH PRIVATE KEY-----
+```
+
+| Meldung | Bedeutung |
+|---|---|
+| `Permissions 0644 for 'ssh_key' are too open` | `chmod 600 ssh_key` (phpseclib im Worker ist das egal, `ssh` nicht) |
+| `Load key "ssh_key": error in libcrypto` | Datei ist kein gültiger privater Schlüssel → neu erzeugen |
+| Passwortabfrage | `ssh_key.pub` fehlt in der `authorized_keys` des Benutzers auf dem Gerät |
+| Worker: `Error login, check user` | eine der drei Ursachen darüber, oder der Container sieht noch den alten Schlüssel (`--force-recreate`) |
+
+**Auf den Geräten** (Benutzer aus der Spalte `username` in `device`): Zeile aus `ssh_key.pub` **zusätzlich** in
+`/home/<benutzer>/.ssh/authorized_keys`. Rechte: `.ssh` 700, `authorized_keys` 600, beide gehören dem Benutzer.
+
 **Anmeldung bei ghcr.io:** Das Package ist privat, der Host braucht eine Anmeldung. Dafür gibt es einen GitHub-Token
 (classic) nur mit `read:packages`, er steht im Passwort-Manager, nicht in Dateien. Auf dem Host einmal
 `docker login ghcr.io -u miro1310`, Docker merkt sich das. Das Update-Skript enthält **keinen** Token.
@@ -533,6 +616,8 @@ möglich ist.
 | `Unknown component "DataTable"` (nur im Container) | Groß-/Kleinschreibung: Ordner muss `templates/components` heißen. Umbenennen in zwei Schritten: `git mv templates/Components templates/components-tmp`, dann `git mv templates/components-tmp templates/components` |
 | `db-pull-live`: `Access denied; you need … PROCESS privilege` | `--no-tablespaces` fehlt |
 | `db-pull-live`: `Access denied for user 'michael'@'…'` | Passwort falsch, oder `michael` darf sich von dieser IP nicht anmelden (`SELECT user, host FROM mysql.user;` auf LXC 104) |
+| `docker compose up`: `bind source path does not exist: …/ssh_key` | gewollt (`create_host_path: false`): `ssh_key` fehlt in `/opt/phpbackend`, Schlüssel dort erzeugen (B3 Schritt 2) |
+| Worker: `file_get_contents(): … Is a directory` / `Unable to read key` | `./ssh_key` existierte beim Erstellen des Containers nicht (z. B. Schlüssel in `~/.ssh` statt in `/opt/phpbackend` angelegt), Docker hat dafür einen **leeren Ordner** angelegt. `docker compose down`, `rm -r ssh_key`, Schlüssel in `/opt/phpbackend` erzeugen/hinkopieren, `chmod 600 ssh_key`, `docker compose up -d` |
 | `worker` ist `unhealthy`, `app` `healthy` | Der Worker erbt den Healthcheck des FrankenPHP-Images, der den Webserver prüft, den der Worker nicht startet. Beim Worker `healthcheck: disable: true` setzen (ist in beiden Compose-Dateien drin). Ob er arbeitet: `docker compose logs worker` |
 | Host: `pull access denied` / `unauthorized` bei `docker compose pull` | nicht bei ghcr.io angemeldet oder Token abgelaufen: `docker login ghcr.io -u miro1310` |
 | Host: `env file .env.prod.local not found` | Datei fehlt neben `compose.yaml` in `/opt/phpbackend` |

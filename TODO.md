@@ -60,9 +60,11 @@ sudoers gearbeitet wird.
 
 Damit weitere Geräte später ohne Nachdenken eingerichtet werden können.
 
-- [x] Alle Schritte aus 1.1 als Checkliste (`docs/geraet-anbinden.md`): Benutzer, öffentlicher SSH-Schlüssel in `authorized_keys`, `sudo`,
+- [x] Alle Schritte aus 1.1 als Checkliste (`docs/geraet-anbinden.md`): Benutzer, öffentlicher SSH-Schlüssel in
+  `authorized_keys`, `sudo`,
   sudoers-Datei (vollständiger Inhalt zum Kopieren), Prüfung mit `visudo -cf`, Tests per `ssh … "…; echo EXIT=\$?"`
-- [x] Die beiden Befehle aus PHP im Code an **einer** Stelle halten (`src/Device/Apt/AptCommand.php`) (z. B. Klassenkonstanten) und in der Doku darauf
+- [x] Die beiden Befehle aus PHP im Code an **einer** Stelle halten (`src/Device/Apt/AptCommand.php`) (z. B.
+  Klassenkonstanten) und in der Doku darauf
   verweisen, damit sudoers-Regel und PHP-Befehl nicht auseinanderlaufen
 - Test: Die Checkliste noch einmal Schritt für Schritt gegen LXC 104 durchgehen, alles stimmt
 
@@ -108,12 +110,12 @@ LXC 104. Jeder Schritt wird in `docs/deployment.md` dokumentiert, damit er beim 
 Dev-Container wie in der Firma: `make docker-up`, Code live eingebunden, eigene lokale DB (Live-DB auf LXC 104 bleibt
 unberührt). `Dockerfile` (Targets `dev`/`prod`), `compose.yaml`, `Makefile` und `bin/db-pull-live.sh` sind angelegt.
 
-- [ ] `make` installieren (`choco install make`), Terminal in PhpStorm auf Git Bash stellen
-- [ ] Alte Container aufräumen (`docker compose down --remove-orphans`), lokalen `php -S` beenden (Port 8000)
-- [ ] `make docker-init` (erstes Mal), danach täglich `make docker-up`, dazu `make fe-watch`
-- [ ] `make db-pull-live` (Live-Daten lokal)
-- [ ] Ordner `templates/Components` → `templates/components` (Linux unterscheidet Groß-/Kleinschreibung)
-- [ ] `make prod-test` (Test wie live auf `:8080`)
+- [x] `make` installieren (`choco install make`), Terminal in PhpStorm auf Git Bash stellen
+- [x] Alte Container aufräumen (`docker compose down --remove-orphans`), lokalen `php -S` beenden (Port 8000)
+- [x] `make docker-init` (erstes Mal), danach täglich `make docker-up`, dazu `make fe-watch`
+- [x] `make db-pull-live` (Live-Daten lokal)
+- [x] Ordner `templates/Components` → `templates/components` (Linux unterscheidet Groß-/Kleinschreibung)
+- [x] `make prod-test` (Test wie live auf `:8080`)
 - Test: `http://localhost:8000` zeigt Login und Dashboard, Änderung an einem Template ist ohne Neustart sichtbar,
   `debug:scheduler` zeigt Europe/Berlin
 - Doku: Abweichungen von der Anleitung in `docs/deployment.md` nachtragen
@@ -134,7 +136,7 @@ unberührt). `Dockerfile` (Targets `dev`/`prod`), `compose.yaml`, `Makefile` und
 - [x] Workflow `.github/workflows/docker.yml` (wie beim C#-Projekt): bei veröffentlichtem **Release** oder per Hand,
   Tags `:latest` + Release-Version, `target: prod`, Build-Cache
 - [x] PHP-Version in `tests.yml` auf 8.5 (wie im Image)
-- [ ] Branch nach `main` mergen, dann ersten Release `v0.1.0` veröffentlichen
+- [x] Branch nach `main` mergen, dann ersten Release `v0.1.0` veröffentlichen
 - Test: Actions *Docker Image* grün, unter „Packages“ erscheint `phpbackend` mit `latest` und `v0.1.0`
 - [x] Doku: `docs/deployment.md` B2
 
@@ -142,18 +144,23 @@ unberührt). `Dockerfile` (Targets `dev`/`prod`), `compose.yaml`, `Makefile` und
 
 - [x] Alten GitHub-Token widerrufen, neuen (classic) nur mit `read:packages` angelegt, aus `Docker Proxmox.md` und
   `updateRestart.sh` entfernt (Obsidian-Doku aktualisiert)
-Anleitung Schritt für Schritt: `docs/deployment.md`, B3.
+  Anleitung Schritt für Schritt: `docs/deployment.md`, B3.
 
 - [x] Release `0.1.0` erstellt, Workflow *Docker Image* baut
 - [x] Update-Skript `deploy/updateRestart.sh` (pull → up → Migrationen → alte Images aufräumen)
-- [ ] Ordner `/opt/phpbackend` mit `compose.yaml` (= `compose.prod.yaml`), `.env.prod.local`, `updateRestart.sh`
-- [ ] Eigenen SSH-Schlüssel auf dem Host erzeugen, `ssh_key.pub` auf den Geräten in `authorized_keys` ergänzen
-- [ ] Einmal `docker login ghcr.io -u miro1310` mit dem neuen Token
-- [ ] Alte `docker login`-Zeile aus `/opt/docker-compose/updateRestart.sh` (C#-Backend) entfernen
-- [ ] Erster Start: `bash /opt/phpbackend/updateRestart.sh`
-- Test: `http://192.168.1.8:8090` zeigt das Dashboard mit Live-Daten, `debug:scheduler` zeigt Europe/Berlin, nach 20
-  Minuten hat sich `updated_at` in `ressource` geändert, nach einem Neustart des Docker-LXC laufen beide Container
-- Test: kleine sichtbare Änderung, neues Release, Skript ausführen → Änderung ist online
+- [x] Ordner `/opt/phpbackend` mit `compose.yaml` (= `compose.prod.yaml`), `.env.prod.local`, `updateRestart.sh`
+- [x] Eigenen SSH-Schlüssel in `/opt/phpbackend` erzeugt, `ssh_key.pub` auf beiden Geräten in `authorized_keys`
+- [x] `docker login ghcr.io -u miro1310`, erster Start, Dashboard unter `http://192.168.1.8:8090` erreichbar
+- [x] `debug:scheduler` zeigt Europe/Berlin, `sync-ressource` läuft für beide Geräte
+- [x] Worker-Healthcheck abgeschaltet (war immer „unhealthy“)
+- [ ] Alte `docker login`-Zeile aus dem C#-`updateRestart.sh` entfernen (C#-Backend nach `csharpbackend/` umgezogen?)
+- [x] sudoers-Regel für `phpbackend` auf dem Docker-LXC (für `refresh-package-lists` um 23:00), siehe
+  `docs/geraet-anbinden.md` Schritt 5
+- [x] Fix „Division by zero“ (`UsageBarColumn`, `> 0` statt `!== 0`) + Tests, als Release `0.1.1` ausrollen
+- [x] Optional: `create_host_path: false` beim `ssh_key`-Volume, damit Docker bei fehlender Datei abbricht statt einen
+  Ordner anzulegen
+- Test: nach dem Neustart des Docker-LXC laufen beide Container wieder von selbst
+- Test: Release `0.1.1` mit `updateRestart.sh` ausrollen → Fix ist online (prüft den kompletten Update-Ablauf)
 - [x] Doku: `docs/deployment.md` B3 (Einrichtung, Update, Zurückrollen, Kontrolle, Fehlersuche)
 
 ## Phase 3: Funktionen
@@ -217,6 +224,8 @@ Beides steht schon in der Ausgabe von `apt-get -s upgrade`, die der Sync ohnehin
 
 ## Später / im Hinterkopf
 
+- [ ] Bitwarden einrichten (Cloud, EU-Region, 2FA), dann GitHub-Token und SSH-Schlüssel aus dem lokalen Skript entfernen
+  und nur noch dort aufbewahren. Ebenso `APP_SECRET`, DB-Passwörter (`LIVE_DB_PASSWORD`, `.env.prod.local`)
 - [ ] Projekt evtl. ins WSL-Dateisystem umziehen (z. B. `~/projects/PhpBackend`): schnelleres Volume im Dev-Container,
   Dateiänderungen ohne Polling, `make` schon vorhanden. Nur sinnvoll, wenn das Projekt wirklich in WSL liegt (nicht
   unter `/mnt/c`). Makefile bleibt gleich

@@ -10,6 +10,13 @@ Jedes Gerät wird damit **einmal** vollständig eingerichtet, auch wenn das Upgr
 
 Erstmals durchgeführt auf LXC 104 (Ubuntu, APT 2.7.14) mit dem Benutzer `michael`.
 
+**Angebundene Geräte:**
+
+| Gerät (Name in `device`) | Host | SSH-Benutzer | sudoers-Datei |
+|---|---|---|---|
+| Php Backend MySQL (LXC 104) | 192.168.1.215 | `michael` | `/etc/sudoers.d/phpbackend` |
+| Docker (Docker-LXC, auf dem das Backend selbst läuft) | 192.168.1.8 | `phpbackend` | `/etc/sudoers.d/phpbackend` |
+
 ## Überblick
 
 ```
@@ -60,27 +67,38 @@ dann zwar alles, das Backend kennt das Passwort aber nicht und kann deshalb nur 
 
 ## 3. Öffentlichen SSH-Schlüssel hinterlegen
 
-Das Backend meldet sich mit dem privaten Schlüssel an, dessen Pfad in `.env.local` unter `SSH_PATH` steht.
+Es gibt **zwei** Schlüssel, die sich anmelden müssen. Beide kommen als je **eine Zeile** in dieselbe
+`authorized_keys` (eine Zeile pro Schlüssel, beide funktionieren unabhängig):
 
-- [ ] Öffentlichen Schlüssel dazu ermitteln (auf dem Rechner, auf dem das Backend läuft):
+| Schlüssel | wofür | öffentlichen Teil holen |
+|---|---|---|
+| **Live** (Docker-LXC) | der Worker auf dem Server | auf dem Docker-LXC: `cat /opt/phpbackend/ssh_key.pub` |
+| **Lokal** (eigener Rechner) | Entwickeln im Dev-Container (`make …`) | auf dem eigenen Rechner: `cat ~/.ssh/id_ed25519.pub` |
 
-  ```bash
-  ssh-keygen -y -f <pfad-aus-SSH_PATH>
-  ```
+Der private Live-Schlüssel liegt im **Projektordner** `/opt/phpbackend/ssh_key`, nicht in `~/.ssh/`
+(siehe [Deployment](deployment.md), B3 Schritt 2).
 
 - [ ] Auf dem Gerät beim SSH-Benutzer eintragen:
 
   ```bash
   sudo -u deviceuser mkdir -p ~deviceuser/.ssh
-  sudo -u deviceuser nano ~deviceuser/.ssh/authorized_keys     # Zeile aus ssh-keygen -y einfügen
+  sudo -u deviceuser nano ~deviceuser/.ssh/authorized_keys     # beide .pub-Zeilen einfügen
   sudo chmod 700 ~deviceuser/.ssh
   sudo chmod 600 ~deviceuser/.ssh/authorized_keys
   ```
 
   SSH ignoriert `authorized_keys`, wenn die Rechte zu offen sind.
 
-- Test (vom Backend-Rechner): `ssh -i <pfad-aus-SSH_PATH> deviceuser@<host> "echo ok"` gibt `ok` aus, ohne
+  Ist das Gerät der Docker-LXC selbst, geht es auch direkt dort (anhängen mit `>>`, ein `>` würde die Datei
+  überschreiben):
+
+  ```bash
+  cat /opt/phpbackend/ssh_key.pub >> /home/deviceuser/.ssh/authorized_keys
+  ```
+
+- Test live (auf dem Docker-LXC): `ssh -i /opt/phpbackend/ssh_key deviceuser@<host> "echo ok"` gibt `ok` aus, ohne
   Passwortabfrage
+- Test lokal (eigener Rechner): `ssh deviceuser@<host> "echo ok"`
 
 ## 4. Voraussetzungen prüfen
 
