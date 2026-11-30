@@ -16,8 +16,14 @@ x-app: &app-common
     APP_ENV: prod
     SSH_PATH: /run/secrets/ssh_key
   volumes:
-    # privater SSH-Key für die Geräte, liegt neben dieser Datei, nur lesend
-    - ./ssh_key:/run/secrets/ssh_key:ro
+    # privater SSH-Key für die Geräte, liegt neben dieser Datei (/opt/phpbackend/ssh_key), nur lesend.
+    # create_host_path: false -> fehlt die Datei, bricht Docker ab, statt dort einen leeren Ordner anzulegen
+    - type: bind
+      source: ./ssh_key
+      target: /run/secrets/ssh_key
+      read_only: true
+      bind:
+        create_host_path: false
 
 services:
   app:
