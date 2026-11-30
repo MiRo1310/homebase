@@ -1,0 +1,4 @@
+{% set icon = icon|default(null) %}
+<twig:button variant="icon">
+    {% if icon %} <span>{{ lucide_icon(icon) }}</span>{% endif %}
+</twig:button>
