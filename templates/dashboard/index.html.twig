@@ -2,13 +2,22 @@
 
 {% block title %}Dashboard{% endblock %}
 {% block header %}
-    <header class="bg-neutral-800 p-2 w-full h-16 text-white">
-        Dashboard
-    </header>
+    Dashboard
 {% endblock %}
 
 {% block body %}
-    <div class="bg-neutral-800 h-screen">
-        <twig:DataTable :table="devicesTable"/>
+    <div class="flex items-center justify-center gap-4">
+
+        <a href="{{ path('devices') }}">
+            <div class="w-40 h-60 bg-neutral-700 rounded-md p-2">
+                <span class="text-white">Geräte</span>
+            </div>
+        </a>
+
+        <a href="{{ path('device_ressourcen') }}">
+            <div class="w-40 h-60 bg-neutral-700 rounded-md p-2">
+                <span class="text-white">Geräte Ressourcen</span>
+            </div>
+        </a>
     </div>
 {% endblock %}

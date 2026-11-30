@@ -1,0 +1,17 @@
+{% extends 'layout/base.html.twig' %}
+
+{% block title %}Geräte Ressourcen{% endblock %}
+{% block header %}
+    <header class="bg-neutral-800 p-2 w-full h-16 text-white">
+        Geräte Ressourcen
+    </header>
+{% endblock %}
+
+{% block body %}
+    <div class="flex items-center justify-between">
+        <twig:button link="{{ path('dashboard') }}" color="blue"> Dashboard</twig:button>
+        <twig:button:icon icon="plus"></twig:button:icon>
+    </div>
+    <twig:DataTable :table="devicesTable"/>
+
+{% endblock %}
