@@ -17,13 +17,12 @@
                 {% for row in table.rows %}
                     <twig:Table:TR>
                         {% for column in table.columns %}
-                            {% set value = column.render(row) %}
                             <twig:Table:TD align="{{ column.align }}">
                                 {% if column.renderComponent() %}
-                                    {{ include('components/' ~ column.renderComponent().value ~ '.html.twig', { usagePercent: value }) }}
+                                    {{ include('components/' ~ column.renderComponent().value ~ '.html.twig', { ...column.renderComponentValues(row) }) }}
                                 {% else %}
                                     <span class="text-xs">
-                                    {{ value }}
+                                    {{ column.render(row) }}
                                         </span>
                                 {% endif %}
                             </twig:Table:TD>

@@ -25,6 +25,6 @@ class DashboardController extends AbstractController
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
 
-        return $this->render('dashboard/index.html.twig', ["devicesTable" => new DeviceResourcesTable($devices)]);
+        return $this->render('dashboard/dashboard.html.twig', ["devicesTable" => new DeviceResourcesTable($devices)]);
     }
 }

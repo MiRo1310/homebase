@@ -8,9 +8,12 @@ use App\Repository\Device\DeviceRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\HasLifecycleCallbacks]
 #[ORM\Entity(repositoryClass: DeviceRepository::class)]
+#[UniqueEntity(fields: ['name'], message: 'Ein Gerät mit diesem Namen existiert bereits.')]
 class Device
 {
     use Timestampable;
@@ -27,15 +30,19 @@ class Device
     #[ORM\OneToOne(mappedBy: 'device')]   // mappedBy = Property $device in Ressource
     private ?Ressource $ressource = null; // nullable: ein neues Gerät hat noch keine Messung
 
+    #[Assert\NotBlank(message: 'Bitte einen Namen angeben.')]
     #[ORM\Column(length: 50, unique: true)]
     private string $name;
 
+    #[Assert\NotBlank(message: 'Bitte einen Host angeben.')]
     #[ORM\Column(length: 255)]
     private string $host;
 
+    #[Assert\NotBlank]
     #[ORM\Column]
     private int $port = 22;
 
+    #[Assert\NotBlank(message: 'Bitte einen Username angeben.')]
     #[ORM\Column(length: 20)]
     private string $username;
 

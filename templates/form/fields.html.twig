@@ -1,18 +1,29 @@
+{% extends 'form_div_layout.html.twig' %}
+
+{% block form_widget_simple %}
+    {%- set attr = attr|merge({class: ('form-input rounded-md border border-black/20 px-3 py-2 mb-1 text-sm bg-neutral-500' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{% endblock %}
+
 {% block form_row_render %}
     <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
-        {{- form_label(form) -}}
-        {{- form_widget(form, widget_attr) -}}
-
+        <div class="flex flex-col">
+            {{- form_label(form, null, {label_attr: label_attr|merge({class: ('text-white mb-1 text-sm ' ~ label_attr.class|default(''))|trim})}) -}}
+            {{- form_widget(form, widget_attr) -}}
+        </div>
         {% block form_errors %}
-            {% if errors|length > 0 %}
-                <ul class="form-errors">
-                    {% for error in errors %}
-                        <li class="form-errors__item" id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
+            <div class="h-4 mb-2">
+                {% if errors|length > 0 %}
+                    <ul class="form-errors">
+                        {% for error in errors %}
+                            <li class="form-errors__item text-red-500 text-end text-xs"
+                                id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
         {% endblock %}
-        
+
         {{- form_help(form) -}}
     </div>
 {% endblock %}
