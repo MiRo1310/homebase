@@ -1,4 +1,5 @@
+{% set link = this.shouldUseRoute ? path(route, params) : link %}
 <{{ this.tag }}
-class="inline-block cursor-pointer text-white border border-neutral-700 {{ this.classes }} {{ this.class }}"{% if link %} href="{{ link }}" {% endif %}>
+class="{{ this.classes }}"{% if link %} href="{{ link }}" {% endif %}>
 {% block content %}{% endblock %}
 </{{ this.tag }}>

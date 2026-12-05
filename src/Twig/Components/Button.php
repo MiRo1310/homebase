@@ -19,19 +19,26 @@ class Button
 
     public ?string $variant = null;
 
+    public ?string $route = null;
+
+    /**
+     * @var array<string,string|int>|null
+     */
+    public ?array $params = null;
+
+
     private function getColorClasses(): string
     {
         return match ($this->color) {
             "blue" => 'bg-blue-800 hover:bg-blue-800/70',
             "red" => 'bg-red-800 hover:bg-red-800/70',
-            "black", null => 'bg-black/80 hover:bg-black/30',
-            default => 'bg-neutral-800 hover:bg-black/30',
+            default => 'bg-neutral-900 hover:bg-neutral-900/50',
         };
     }
 
     public function getTag(): string
     {
-        return $this->link !== null ? AsTag::A->value : ($this->as ?? AsTag::BUTTON->value);
+        return $this->link !== null || $this->shouldUseRoute() ? AsTag::A->value : ($this->as ?? AsTag::BUTTON->value);
     }
 
     private function getVariantClasses(): string
@@ -42,17 +49,24 @@ class Button
         };
     }
 
-    private function disabled(): string
+    private function getDisabledClasses(): string
     {
         return $this->disabled ? "bg-black/20 text-black/40 cursor-not-allowed" : "";
     }
 
+    public function shouldUseRoute(): bool
+    {
+        return $this->route !== null && $this->params !== null;
+    }
+
+    private function getDefaultClasses(): string
+    {
+        return "inline-block cursor-pointer text-white border border-neutral-700";
+    }
+
     public function getClasses(): string
     {
-        $string = "";
-        foreach ([$this->getColorClasses(), $this->getVariantClasses(), $this->disabled()] as $classes) {
-            $string = $string . " " . $classes;
-        }
-        return trim(str_replace("  ", " ", $string));
+        return trim(str_replace("  ", " ", implode(" ", [$this->getDefaultClasses(), $this->getColorClasses(), $this->getVariantClasses(), $this->getDisabledClasses(), $this->class])));
     }
 }
+

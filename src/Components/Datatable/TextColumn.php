@@ -37,4 +37,14 @@ class TextColumn extends Column
 
         return (string)$value;
     }
+
+
+    /**
+     * @param T $row
+     * @return array<string, string>|null
+     */
+    public function renderComponentValues(object $row): array|null
+    {
+        return null;
+    }
 }

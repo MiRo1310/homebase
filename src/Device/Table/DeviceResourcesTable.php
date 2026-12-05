@@ -29,7 +29,7 @@ class DeviceResourcesTable extends Table
 
             new TextColumn("Updates", fn(Device $d) => $d->getUpdates()->count()),
 
-            new TextColumn("Aktualisiert um", fn(Device $d) => $d->getRessource()->getUpdatedAt()),
+            new TextColumn("Aktualisiert um", fn(Device $d) => $d->getRessource()?->getUpdatedAt()),
         ];
     }
 

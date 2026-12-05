@@ -27,4 +27,14 @@ abstract class SpecificationRepository extends ServiceEntityRepository
         $queryBuilder = $specification->buildQueryBuilder($queryBuilder);
         return $queryBuilder->getQuery()->getOneOrNullResult();
     }
+
+    /** @return T */
+    public function findOneById(string $id): ?object
+    {
+        $queryBuilder = $this->createQueryBuilder("d");
+        $queryBuilder
+            ->andWhere("d.id = :id")
+            ->setParameter('id', $id);
+        return $queryBuilder->getQuery()->getOneOrNullResult();
+    }
 }

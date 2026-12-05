@@ -33,6 +33,14 @@ class UsageBarColumn extends Column
         return number_format(min($percent, 100) * 100, 2, '.', '');
     }
 
+    /** @param T $row
+     * @return array<string, string>
+     * */
+    public function renderComponentValues(object $row): array
+    {
+        return ["value" => $this->render($row)];
+    }
+
     public function renderComponent(): ?ColumnType
     {
         return ColumnType::UsageBar;
