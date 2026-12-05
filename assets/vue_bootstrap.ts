@@ -1,4 +1,5 @@
 import {createApp} from 'vue';
+import {pinia} from "./vue/pinia.ts";
 
 // @ts-ignore
 const context = import.meta.webpackContext('./vue/components', {
@@ -24,8 +25,9 @@ document.querySelectorAll('[data-vue-component]').forEach((el) => {
 
         const originHtml = el.innerHTML;
         const props = (el as HTMLElement).dataset.vueProps ? JSON.parse(<string>(el as HTMLElement).dataset.vueProps) : {};
-        createApp(component, {originHtml, ...props}).mount(el);
-
+        const app = createApp(component, {originHtml, ...props})
+        app.use(pinia)
+        app.mount(el);
         el.setAttribute('data-vue-mounted', 'true');
     } catch (e) {
         console.error(e);

@@ -70,6 +70,11 @@ Encore
     })
     .enableVueLoader()
     .enableForkedTypeScriptTypesChecking()
+    .configureDefinePlugin(options => {
+        options.__VUE_OPTIONS_API__ = JSON.stringify(false);
+        options.__VUE_PROD_DEVTOOLS__ = JSON.stringify(false);
+        options.__VUE_PROD_HYDRATION_MISMATCH_DETAILS__ = JSON.stringify(false);
+    })
 
 // uncomment if you use React
 //.enableReactPreset()
