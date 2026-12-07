@@ -2,6 +2,9 @@
 {% set link = link|default(null) %}
 {% set route = route|default(null) %}
 {% set params = params|default(null) %}
-<twig:button variant="icon" link="{{ link }}" route="{{ route }}" params="{{ params }}">
-    {% if icon %} <span>{{ lucide_icon(icon) }}</span>{% endif %}
+{% set variant = variant|default(null) %}
+{% set iconSize = iconSize|default(24) %}
+{% set color = color|default %}
+<twig:button variant="{{ variant }}" size="icon" link="{{ link }}" route="{{ route }}" params="{{ params }}">
+    {% if icon %} <span class="{{ color }}">{{ lucide_icon(icon, iconSize) }}</span>{% endif %}
 </twig:button>

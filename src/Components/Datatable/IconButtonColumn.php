@@ -18,6 +18,7 @@ class IconButtonColumn extends Column
         private readonly string   $icon,
         private readonly string   $route,
         private readonly \Closure $params,
+        private readonly ?string  $color = "",
         string                    $align = 'left',
     )
     {
@@ -39,10 +40,22 @@ class IconButtonColumn extends Column
 
     /**
      * @param T $row
-     * @return array<string, string>
+     * @return array<string, string|int|null>
      */
     public function renderComponentValues(object $row): array
     {
-        return ["route" => $this->route, 'icon' => $this->icon, "params" => ($this->params)($row)];
+        return ["route" => $this->route, 'icon' => $this->icon, "params" => ($this->params)($row), "variant" => "ghost", "iconSize" => 16, "color" => $this->color];
     }
+
+    public function getTdClasses(): string
+    {
+        return "";
+    }
+
+    public function getThClasses(): string
+    {
+        return "w-4";
+    }
+
+
 }

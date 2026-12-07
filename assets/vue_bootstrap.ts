@@ -8,8 +8,13 @@ const context = import.meta.webpackContext('./vue/components', {
 });
 
 const components: { [key: string]: any } = {};
-context.keys().forEach((path: any) => {
-    const name = path.match(/\.\/(.*)\.vue$/)[1];
+context.keys().forEach((path: string) => {
+    const name = path.match(/([^/]+)\.vue$/)?.[1];
+    if (!name) return;
+
+    if (components[name]) {
+        console.warn(`Vue component "${name}" exists more than once (${path})`);
+    }
     components[name] = context(path).default;
 });
 

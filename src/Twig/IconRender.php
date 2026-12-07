@@ -14,10 +14,16 @@ class IconRender
     }
 
     #[AsTwigFunction('lucide_icon', isSafe: ['html'])]
-    public function setIcon(string $icon): string
+    public function setIcon(string $icon, int $size = 24): string
     {
         $fileName = $this->projectDir . '/node_modules/lucide-static/icons/' . $this->stringToKebabCase($icon) . '.svg';
-        return file_get_contents($fileName) ?: "";
+        $svg = file_get_contents($fileName) ?: "";
+
+        return str_replace(
+            ['width="24"', 'height="24"'],
+            ['width="' . $size . '"', 'height="' . $size . '"'],
+            $svg
+        );
     }
 
     private function stringToKebabCase(string $string): UnicodeString

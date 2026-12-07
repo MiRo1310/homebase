@@ -19,7 +19,21 @@ abstract class Column
 
     abstract public function renderComponent(): ?ColumnType;
 
-    /** @param T $row */
+    /**
+     * @param T $row
+     * @return array<string, string>|null
+     */
     abstract public function renderComponentValues(object $row): array|null;
+
+    public function getTdClasses(): string
+    {
+        return "";
+    }
+
+    public function getThClasses(): string
+    {
+        return "";
+    }
+
 
 }

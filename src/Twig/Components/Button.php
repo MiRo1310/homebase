@@ -10,12 +10,13 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 class Button
 {
     public ?string $class = "";
-    public ?string $color = null;
     public ?bool $disabled = false;
 
     public ?string $as = null;
 
     public ?string $link = null;
+
+    public ?string $size = null;
 
     public ?string $variant = null;
 
@@ -27,31 +28,33 @@ class Button
     public ?array $params = null;
 
 
-    private function getColorClasses(): string
-    {
-        return match ($this->color) {
-            "blue" => 'bg-blue-800 hover:bg-blue-800/70',
-            "red" => 'bg-red-800 hover:bg-red-800/70',
-            default => 'bg-neutral-900 hover:bg-neutral-900/50',
-        };
-    }
-
     public function getTag(): string
     {
         return $this->link !== null || $this->shouldUseRoute() ? AsTag::A->value : ($this->as ?? AsTag::BUTTON->value);
     }
 
+    // Aussehen steht in assets/styles/components/button.css (gemeinsam mit assets/vue/shared/Button.vue)
     private function getVariantClasses(): string
     {
         return match ($this->variant) {
-            "icon" => "p-2 rounded-md",
-            default => "px-6 py-2 rounded-md text-base"
+            "ghost" => "btn-ghost",
+            "blue" => "btn-blue",
+            "red" => "btn-red",
+            default => "btn-default"
+        };
+    }
+
+    private function getSizeClasses(): string
+    {
+        return match ($this->size) {
+            "icon" => "btn-icon",
+            default => "btn-md"
         };
     }
 
     private function getDisabledClasses(): string
     {
-        return $this->disabled ? "bg-black/20 text-black/40 cursor-not-allowed" : "";
+        return $this->disabled ? "btn-disabled" : "";
     }
 
     public function shouldUseRoute(): bool
@@ -61,12 +64,12 @@ class Button
 
     private function getDefaultClasses(): string
     {
-        return "inline-block cursor-pointer text-white border border-neutral-700";
+        return "btn";
     }
 
     public function getClasses(): string
     {
-        return trim(str_replace("  ", " ", implode(" ", [$this->getDefaultClasses(), $this->getColorClasses(), $this->getVariantClasses(), $this->getDisabledClasses(), $this->class])));
+        return trim(str_replace("  ", " ", implode(" ", [$this->getDefaultClasses(), $this->getVariantClasses(), $this->getSizeClasses(), $this->getDisabledClasses(), $this->class])));
     }
 }
 

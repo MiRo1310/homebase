@@ -17,11 +17,21 @@ const getMessageColors = () => {
         }
     }
 }
+
+const getTitle = () => {
+    switch (props.type) {
+        case "error":
+            return "Ein Fehler ist aufgetreten"
+        case "success":
+            return "Aktion erfolgreich"
+    }
+}
+
 </script>
 
 <template>
     <div :class="['w-80 h-30 border-l-4 rounded-md p-4', getMessageColors()]">
-        <p class="text-lg font-medium">Ein Fehler ist aufgetreten</p>
+        <p class="text-lg font-medium">{{ getTitle() }}</p>
         <p>{{ message }}</p>
     </div>
 </template>

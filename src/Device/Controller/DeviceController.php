@@ -11,6 +11,7 @@ use App\Entity\Device;
 use App\Repository\Device\DeviceRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -50,7 +51,7 @@ class DeviceController extends AbstractController
     }
 
     #[Route('/device/update/{id}', name: 'device_edit', methods: ["GET", "POST"])]
-    public function updateDevice(Request $request, string $id): Response
+    public function deviceUpdate(Request $request, string $id): Response
     {
         $device = $this->deviceRepository->findOneById($id);
 
@@ -60,6 +61,27 @@ class DeviceController extends AbstractController
         }
 
         return $this->buildForm($request, $device, false);
+    }
+
+    #[Route('/device/remove/{id}', name: 'device_remove', methods: ["POST"])]
+    public function deviceRemove(Request $request, string $id): JsonResponse
+    {
+        $token = $request->headers->get('X-CSRF-Token');
+
+        if (!$this->isCsrfTokenValid('delete-device-' . $id, $token)) {
+            return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
+        }
+
+        $device = $this->deviceRepository->findOneById($id);
+        if ($device === null) {
+            $this->addFlash('error', 'Gerät wurde nicht gefunden.');
+            return new JsonResponse("Device not found", Response::HTTP_NOT_FOUND);
+        }
+        $this->entityManager->remove($device);
+        $this->entityManager->flush();
+        $this->addFlash('success', 'Gerät wurde erfolgreich gelöscht.');
+
+        return new JsonResponse("Device deleted successfully", Response::HTTP_OK);
     }
 
     private function buildForm(Request $request, Device $device, bool $new = true): Response
