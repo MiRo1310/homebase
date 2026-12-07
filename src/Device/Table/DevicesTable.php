@@ -3,6 +3,7 @@
 namespace App\Device\Table;
 
 use App\Components\Datatable\Column;
+use App\Components\Datatable\DeleteIconColumn;
 use App\Components\Datatable\IconButtonColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TextColumn;
@@ -23,7 +24,8 @@ class DevicesTable extends Table
             new TextColumn("Benutzername", fn(Device $d) => $d->getUsername()),
             new TextColumn("Erstellt am", fn(Device $d) => $d->getCreatedAt()),
             new TextColumn("Aktualisiert am", fn(Device $d) => $d->getUpdatedAt()),
-            new IconButtonColumn("Bearbeiten", fn(Device $d) => $d->getId(), "pencil", "device_edit", fn(Device $d) => ["id" => $d->getId()])
+            new IconButtonColumn("", fn(Device $d) => $d->getId(), "pencil", "device_edit", fn(Device $d) => ["id" => $d->getId()]),
+            new DeleteIconColumn(value: fn(Device $d) => $d->getId(), params: fn(Device $d) => ["id" => $d->getId()], route: "device_remove")
         ];
     }
 

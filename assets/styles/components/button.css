@@ -1,0 +1,47 @@
+/*
+ * Button-Klassen – einzige Stelle für das Aussehen der Buttons.
+ * Genutzt von: src/Twig/Components/Button.php (Twig) und assets/vue/shared/Button.vue (Vue).
+ *
+ * Bewusste Ausnahme von "Utilities direkt im Markup": dieselbe Komponente gibt es in Twig und Vue,
+ * die sich keinen Code teilen können. @apply nur für solche gemeinsamen Basis-Komponenten verwenden.
+ *
+ * @layer components: niedrigere Priorität als Utilities -> class="mt-4 w-full" am Button überschreibt weiterhin.
+ * Reihenfolge innerhalb der Datei zählt: spätere Regeln gewinnen (deshalb .btn-disabled ganz unten).
+ */
+@layer components {
+    /* Basis */
+    .btn {
+        @apply inline-flex items-center justify-center cursor-pointer text-white border border-neutral-700 rounded-md;
+    }
+
+    /* Varianten */
+    .btn-default {
+        @apply bg-neutral-900 hover:bg-neutral-900/50 text-base;
+    }
+
+    .btn-ghost {
+        @apply border-none hover:text-white/50;
+    }
+
+    .btn-blue {
+        @apply bg-blue-800 hover:bg-blue-800/70;
+    }
+
+    .btn-red {
+        @apply bg-red-800 hover:bg-red-800/70;
+    }
+
+    /* Größen */
+    .btn-md {
+        @apply px-6 py-2 rounded-md text-base;
+    }
+
+    .btn-icon {
+        @apply p-2;
+    }
+
+    /* Zustände */
+    .btn-disabled {
+        @apply bg-black/20 text-black/40 cursor-not-allowed;
+    }
+}

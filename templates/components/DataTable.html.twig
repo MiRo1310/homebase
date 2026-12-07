@@ -5,7 +5,7 @@
         <twig:Table:THead>
             <twig:Table:TR>
                 {% for column in table.columns %}
-                    <twig:Table:TH align="{{ column.align }}">
+                    <twig:Table:TH align="{{ column.align }}" class="{{ column.thClasses }}">
                         {{ column.label }}
                     </twig:Table:TH>
                 {% endfor %}
@@ -17,7 +17,7 @@
                 {% for row in table.rows %}
                     <twig:Table:TR>
                         {% for column in table.columns %}
-                            <twig:Table:TD align="{{ column.align }}">
+                            <twig:Table:TD align="{{ column.align }}" class="{{ column.tdClasses }}">
                                 {% if column.renderComponent() %}
                                     {{ include('components/' ~ column.renderComponent().value ~ '.html.twig', { ...column.renderComponentValues(row) }) }}
                                 {% else %}

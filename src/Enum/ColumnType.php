@@ -7,4 +7,6 @@ enum ColumnType: string
     case UsageBar = "UsageBar";
     case Button = "button";
     case IconButton = "/button/icon";
+
+    case DeleteAndModal = "deleteAndModal";
 }

@@ -9,9 +9,9 @@ const emits = defineEmits(["goBack"]);
 <template>
     <div class="flex items-center gap-2">
         <span v-if="goBack" @click="emits('goBack')"></span>
-        <p class="truncate flex-1">{{ title }}</p>
+        <p class="text-2xl truncate flex-1">{{ title }}</p>
         <div>
-            <X class="text-gray-600 hover:text-black cursor-pointer" @click="modalState.close()"/>
+            <X class="text-neutral-900 hover:text-black cursor-pointer" @click="modalState.close()"/>
         </div>
 
     </div>

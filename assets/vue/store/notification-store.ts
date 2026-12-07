@@ -25,6 +25,7 @@ export const useNotificationStore = defineStore('notification', {
     }
 })
 
+
 export class NotificationClass {
     private readonly _id: number
 
