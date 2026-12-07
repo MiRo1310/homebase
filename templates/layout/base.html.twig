@@ -13,13 +13,14 @@
         {{ encore_entry_script_tags('app') }}
     {% endblock %}
 </head>
-<body>
+<body class="bg-neutral-800">
 
-<header class="bg-neutral-800 py-1 px-2 w-full h-16 text-white">
+<header class="bg-neutral-800 py-2 px-2 w-full h-16 text-white">
     {% block header %}{% endblock %}
+    <twig:button variant="blue" link="{{ path('dashboard') }}"> Dashboard</twig:button>
 </header>
 
-<div class="bg-neutral-800 h-screen px-2">
+<div class="px-2">
     <div {{ vue_component("Notifications", {messages : app.flashes}) }}></div>
     {% block body %}{% endblock %}
 </div>

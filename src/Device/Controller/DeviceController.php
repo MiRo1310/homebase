@@ -84,6 +84,19 @@ class DeviceController extends AbstractController
         return new JsonResponse("Device deleted successfully", Response::HTTP_OK);
     }
 
+    #[Route('/device/details/{id}', name: 'device_details', methods: ["GET"])]
+    public function deviceDetails(Request $request, string $id): Response
+    {
+        $device = $this->deviceRepository->findOneById($id);
+        if ($device === null) {
+            $this->addFlash('error', 'Gerät wurde nicht gefunden.');
+
+            return $this->render('device/devices.html.twig');
+        }
+
+        return $this->render('device/deviceDetails.html.twig', ["device" => $device]);
+    }
+
     private function buildForm(Request $request, Device $device, bool $new = true): Response
     {
         $form = $this->createForm(DeviceType::class, $device);

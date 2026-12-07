@@ -5,6 +5,7 @@ namespace App\Device\Table;
 use App\Components\Datatable\Column;
 use App\Components\Datatable\DeleteIconColumn;
 use App\Components\Datatable\IconButtonColumn;
+use App\Components\Datatable\NavigationIconColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TextColumn;
 use App\Entity\Device;
@@ -18,6 +19,7 @@ class DevicesTable extends Table
     public function columns(): array
     {
         return [
+            new NavigationIconColumn(value: fn(Device $d) => $d->getId(), params: fn(Device $d) => ["id" => $d->getId()], route: "device_details"),
             new TextColumn("Name", fn(Device $d) => $d->getName()),
             new TextColumn("Host", fn(Device $d) => $d->getHost()),
             new TextColumn("Port", fn(Device $d) => $d->getPort()),
