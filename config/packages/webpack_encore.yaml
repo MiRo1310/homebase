@@ -40,6 +40,7 @@ framework:
 #        # Available in version 1.2
 #        cache: true
 
-#when@test:
-#    webpack_encore:
-#        strict_mode: false
+# public/build/ ist nicht im Repo (CI baut kein Frontend) -> ohne entrypoints.json einfach keine Tags rendern
+when@test:
+    webpack_encore:
+        strict_mode: false
