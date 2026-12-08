@@ -1,15 +1,27 @@
 {% extends 'layout/base.html.twig' %}
 
+{# Werte in Byte -> GB (unter 1 GB in MB) #}
+{% macro bytes(value) %}
+    {%- if value is null -%}
+        –
+    {%- elseif value >= 1024 ** 3 -%}
+        {{ (value / 1024 ** 3)|number_format(1, ',', '.') }} GB
+    {%- else -%}
+        {{ (value / 1024 ** 2)|number_format(0, ',', '.') }} MB
+    {%- endif -%}
+{% endmacro %}
+
 {% block title %}{{ device.name }}{% endblock %}
 
 {% block body %}
+    {% import _self as fmt %}
     <div class="max-w-5xl mx-auto py-6 text-white">
 
         {# Kopf: Name + Aktionen #}
         <div class="flex items-center justify-between mb-6">
             <div>
                 <p class="text-sm text-neutral-400">Gerät</p>
-                <h1 class="text-2xl font-bold">{{ device.name }}</h1>
+                <h1 {{ php_test_attribute("device_detail_title") }} class="text-2xl font-bold">{{ device.name }}</h1>
             </div>
             <div class="flex gap-2">
                 <twig:button link="{{ path('devices') }}">Zurück</twig:button>
@@ -47,6 +59,83 @@
             <span>Erstellt: {{ device.createdAt ? device.createdAt|date('d.m.Y H:i') : '–' }}</span>
             <span>Aktualisiert: {{ device.updatedAt ? device.updatedAt|date('d.m.Y H:i') : '–' }}</span>
         </div>
+
+        {# Ressourcen der letzten Messung; ein neues Gerät hat noch keine (ressource = null) #}
+        {% set r = device.ressource %}
+
+        <section {{ php_test_attribute("device_detail_ressource") }}
+            class="bg-neutral-900 border border-neutral-700 rounded-md p-6 mt-8">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold">Ressourcen</h2>
+                {% if r and r.updatedAt %}
+                    <span class="text-xs text-neutral-400">Gemessen: {{ r.updatedAt|date('d.m.Y H:i') }}</span>
+                {% endif %}
+            </div>
+
+            {% if r is null %}
+                <p {{ php_test_attribute("device_detail_ressource_empty") }} class="text-neutral-400 text-sm">
+                    Noch keine Messung vorhanden.
+                </p>
+            {% else %}
+
+                {% set memPercent = r.memTotal ? r.memUsed / r.memTotal * 100 : 0 %}
+                {% set swapPercent = r.swapTotal ? r.swapUsed / r.swapTotal * 100 : 0 %}
+                {% set diskTotal = r.diskUsed + r.diskAvailable %}
+                {% set diskPercent = diskTotal > 0 ? r.diskUsed / diskTotal * 100 : 0 %}
+
+                {# System #}
+                <dl class="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-4 mb-6">
+                    <div>
+                        <dt class="text-xs uppercase tracking-wide text-neutral-400">System</dt>
+                        <dd>{{ r.osPrettyName }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase tracking-wide text-neutral-400">Kerne</dt>
+                        <dd>{{ r.cores }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase tracking-wide text-neutral-400">Laufzeit</dt>
+                        <dd>
+                            {{ r.uptimeSeconds // 86400 }} T
+                            {{ (r.uptimeSeconds % 86400) // 3600 }} Std
+                            {{ (r.uptimeSeconds % 3600) // 60 }} Min
+                        </dd>
+                    </div>
+                </dl>
+
+                {# Auslastung #}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
+                    <div>
+                        <div class="flex justify-between text-xs text-neutral-400 mb-1">
+                            <span class="uppercase tracking-wide">CPU</span>
+                        </div>
+                        {{ include('components/UsageBar.html.twig', {value: (r.cpuUsagePercent * 100)|number_format(2, '.', '')}) }}
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs text-neutral-400 mb-1">
+                            <span class="uppercase tracking-wide">RAM</span>
+                            <span>{{ fmt.bytes(r.memUsed) }} / {{ fmt.bytes(r.memTotal) }}</span>
+                        </div>
+                        {{ include('components/UsageBar.html.twig', {value: memPercent|number_format(2, '.', '')}) }}
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs text-neutral-400 mb-1">
+                            <span class="uppercase tracking-wide">Swap</span>
+                            <span>{{ fmt.bytes(r.swapUsed) }} / {{ fmt.bytes(r.swapTotal) }}</span>
+                        </div>
+                        {{ include('components/UsageBar.html.twig', {value: swapPercent|number_format(2, '.', '')}) }}
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs text-neutral-400 mb-1">
+                            <span class="uppercase tracking-wide">Festplatte {{ r.mountedOn }}</span>
+                            <span>{{ fmt.bytes(r.diskUsed) }} / {{ fmt.bytes(diskTotal) }}</span>
+                        </div>
+                        {{ include('components/UsageBar.html.twig', {value: diskPercent|number_format(2, '.', '')}) }}
+                        <p class="text-xs text-neutral-500 mt-1 font-mono">{{ r.filesystem }}</p>
+                    </div>
+                </div>
+            {% endif %}
+        </section>
 
         {# Verfügbare Updates, alphabetisch; Sicherheitsupdates erkennt man an "security" in der Quelle #}
         {% set updates = device.updates|sort((a, b) => a.name <=> b.name) %}

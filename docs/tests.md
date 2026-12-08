@@ -18,6 +18,53 @@ Einzelnen Test ausführen:
 php bin/phpunit --filter test_unknown_device_returns_false
 ```
 
+## Test-Datenbank (für Kernel-/Web-Tests)
+
+Tests, die über den Container echte Services oder Requests nutzen, laufen gegen eine eigene Datenbank
+`phpbackend_test` (Suffix `_test` aus `config/packages/doctrine.yaml`, `when@test`).
+
+**Alle Befehle im Container ausführen** (`docker compose exec app ...` bzw. `make test`), nicht auf dem Host:
+In der Test-Umgebung lädt Symfony absichtlich keine `.env.local`. Auf dem Host greift dann die Standard-`DATABASE_URL`
+aus `.env` (PostgreSQL, `app_test`) → „could not find driver“. Im Container setzt `compose.yaml` die `DATABASE_URL` als
+echte Umgebungsvariable, die auch für `--env=test` gilt.
+
+### Einrichten
+
+1. Rechte für den DB-Benutzer `app` (der MySQL-Container gibt ihm nur Rechte auf `phpbackend`, sonst
+   „Access denied for user 'app'@'%' to database 'phpbackend_test'“):
+
+   ```powershell
+   docker compose exec database mysql -uroot -proot -e "GRANT ALL PRIVILEGES ON ``phpbackend\_test%``.* TO 'app'@'%';"
+   ```
+
+   - `%` deckt auch Suffixe wie `phpbackend_test1` ab (ParaTest, `TEST_TOKEN`)
+   - doppelte Backticks = Escaping in PowerShell; `\_` = echter Unterstrich (sonst Platzhalter für ein Zeichen)
+
+2. Datenbank anlegen und migrieren:
+
+   ```powershell
+   docker compose exec app php bin/console doctrine:database:create --env=test
+   docker compose exec app php bin/console doctrine:migrations:migrate --env=test -n
+   ```
+
+### Was wann nötig ist
+
+| Was | Wann |
+|---|---|
+| `GRANT` | einmal, solange das Volume `database_data` besteht (nach Neuanlage der DB erneut) |
+| `database:create --env=test` | einmal |
+| `migrations:migrate --env=test` | nach jeder **neuen Migration** (sonst fehlen Tabellen/Spalten) |
+| `phpunit` | jedes Mal |
+
+Testdaten bleiben in der Test-DB liegen, jeder Lauf legt neue an. Abhilfe: im Test aufräumen (`remove` + `flush`) oder
+`dama/doctrine-test-bundle`, das jeden Test in eine Transaktion packt und zurückrollt.
+
+### Services im Test holen
+
+- `static::getContainer()->get(...)` erst **nach** `createClient()` bzw. `bootKernel()` aufrufen.
+- EntityManager über `EntityManagerInterface::class` holen. Unter `EntityManager::class` gibt es keinen Service
+  („non-existent service Doctrine\ORM\EntityManager“).
+
 ## Hinweise
 
 - **`createStub` statt `createMock`**, solange keine Aufruf-Erwartungen geprüft werden. PHPUnit 13 meldet bei Mocks ohne
