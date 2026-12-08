@@ -16,6 +16,7 @@ class DeviceControllerKernelTest extends KernelTestCase
         $entityManger->flush();
 
         $client = $this->client();
+        $client->catchExceptions(false); // TODO: nur zum Debuggen der CI-500, danach wieder entfernen
         $client->request('GET', "/device/details/" . $device->getId());
 
         $response = $client->getResponse();
@@ -26,6 +27,7 @@ class DeviceControllerKernelTest extends KernelTestCase
     public function testDetailsWithUnknownIdShowsListWithFlash(): void
     {
         $client = $this->client();
+        $client->catchExceptions(false); // TODO: nur zum Debuggen der CI-500, danach wieder entfernen
         $client->request('GET', '/device/details/999999');
 
         $response = $client->getResponse();
