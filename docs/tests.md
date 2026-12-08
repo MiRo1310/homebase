@@ -30,6 +30,11 @@ echte Umgebungsvariable, die auch für `--env=test` gilt.
 
 ### Einrichten
 
+**Normalfall: nichts tun.** `make test` ruft vorher `make test-db` auf (`database:create --if-not-exists` +
+`migrations:migrate --allow-no-migration`). Das `GRANT` steht in `docker/mysql/init/01-test-db-grant.sql` und läuft
+automatisch, wenn der MySQL-Container mit leerem Volume startet. Die Schritte unten braucht es nur noch von Hand, wenn
+das Volume schon vor dieser Datei existierte (Init-Skripte laufen dann nicht) oder ohne `make` gearbeitet wird.
+
 1. Rechte für den DB-Benutzer `app` (der MySQL-Container gibt ihm nur Rechte auf `phpbackend`, sonst
    „Access denied for user 'app'@'%' to database 'phpbackend_test'“):
 
@@ -51,9 +56,9 @@ echte Umgebungsvariable, die auch für `--env=test` gilt.
 
 | Was | Wann |
 |---|---|
-| `GRANT` | einmal, solange das Volume `database_data` besteht (nach Neuanlage der DB erneut) |
-| `database:create --env=test` | einmal |
-| `migrations:migrate --env=test` | nach jeder **neuen Migration** (sonst fehlen Tabellen/Spalten) |
+| `GRANT` | automatisch bei leerem Volume (Init-Skript); bei altem Volume einmal von Hand |
+| `database:create --env=test` | automatisch bei `make test` |
+| `migrations:migrate --env=test` | automatisch bei `make test`; ohne `make` nach jeder **neuen Migration** |
 | `phpunit` | jedes Mal |
 
 ### Testdaten zurückrollen (dama/doctrine-test-bundle)
