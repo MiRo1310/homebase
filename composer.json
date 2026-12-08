@@ -110,6 +110,7 @@
         }
     },
     "require-dev": {
+        "dama/doctrine-test-bundle": "^8.8",
         "doctrine/doctrine-fixtures-bundle": "^4.3",
         "fakerphp/faker": "^1.24",
         "phpstan/phpstan": "^2.3",

@@ -26,10 +26,11 @@ class DeviceControllerKernelTest extends KernelTestCase
     public function testDetailsWithUnknownIdShowsListWithFlash(): void
     {
         $client = $this->client();
-        $crawler = $client->request('GET', '/device/details/999999');
+        $client->request('GET', '/device/details/999999');
 
         $response = $client->getResponse();
-        static::assertSame(200, $response->getStatusCode());
+        static::assertSame(302, $response->getStatusCode());
+        $crawler = $client->followRedirect();
         $props = $crawler->filter('[data-vue-component="Notifications"]')->attr('data-vue-props');
         $data = json_decode((string)$props, true);
 
