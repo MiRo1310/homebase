@@ -49,6 +49,16 @@ jobs:
             -   name: Install dependencies
                 run: composer install --prefer-dist --no-progress
 
+            # IconRender liest die SVGs zur Laufzeit aus node_modules/lucide-static -> Pakete nötig, kein Frontend-Build
+            -   name: Use Node.js 22.x
+                uses: actions/setup-node@v7
+                with:
+                    node-version: 22.x
+                    cache: 'yarn'
+
+            -   name: Install node dependencies
+                run: yarn install --frozen-lockfile
+
             -   name: Test-DB anlegen und migrieren
                 run: |
                     php bin/console doctrine:database:create --env=test --if-not-exists
