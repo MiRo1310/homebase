@@ -56,8 +56,40 @@ echte Umgebungsvariable, die auch für `--env=test` gilt.
 | `migrations:migrate --env=test` | nach jeder **neuen Migration** (sonst fehlen Tabellen/Spalten) |
 | `phpunit` | jedes Mal |
 
-Testdaten bleiben in der Test-DB liegen, jeder Lauf legt neue an. Abhilfe: im Test aufräumen (`remove` + `flush`) oder
-`dama/doctrine-test-bundle`, das jeden Test in eine Transaktion packt und zurückrollt.
+### Testdaten zurückrollen (dama/doctrine-test-bundle)
+
+Ohne Hilfe bleibt alles, was ein Test anlegt, in `phpbackend_test` liegen. Das Bundle packt jeden Test in eine
+Transaktion und rollt sie danach zurück.
+
+1. Installieren:
+
+   ```powershell
+   docker compose exec app composer require --dev dama/doctrine-test-bundle
+   ```
+
+   Das Flex-Rezept trägt das Bundle in `config/bundles.php` (nur `test`) ein und legt
+   `config/packages/test/dama_doctrine_test_bundle.yaml` an – prüfen, ob beides da ist.
+
+2. PHPUnit-Extension in `phpunit.dist.xml` eintragen (nach `</testsuites>`). Ohne sie passiert nichts:
+
+   ```xml
+   <extensions>
+       <bootstrap class="DAMA\DoctrineTestBundle\PHPUnit\PHPUnitExtension"/>
+   </extensions>
+   ```
+
+3. Alte Testdaten einmalig entfernen (der `GRANT` bleibt erhalten, er hängt am Namen):
+
+   ```powershell
+   docker compose exec app php bin/console doctrine:database:drop --env=test --force
+   docker compose exec app php bin/console doctrine:database:create --env=test
+   docker compose exec app php bin/console doctrine:migrations:migrate --env=test -n
+   ```
+
+- Test: `make test` zweimal laufen lassen, dann
+  `docker compose exec database mysql -uapp -papp -e "SELECT COUNT(*) FROM phpbackend_test.device;"` → **0**
+- PHPUnit läuft hier in Version 13: Composer muss eine passende Bundle-Version finden.
+- Beim Debuggen steht durch das Zurückrollen nichts in der DB → Daten im Test mit `dump()` ausgeben.
 
 ### Services im Test holen
 
