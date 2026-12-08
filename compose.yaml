@@ -54,6 +54,8 @@ services:
       - "3307:3306"
     volumes:
       - database_data:/var/lib/mysql
+      # SQL-Dateien hier laufen nur beim allerersten Start (leeres Volume), z. B. GRANT für die Test-DB
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
       interval: 5s

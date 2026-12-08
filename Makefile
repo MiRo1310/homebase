@@ -15,7 +15,7 @@ CONSOLE := $(EXEC) php bin/console
         worker-up worker-down worker-logs \
         composer-install fe-install fe-watch fe-build \
         migrate migration db-shell db-pull-live \
-        cache-clear test phpstan \
+        cache-clear test-db test phpstan \
         prod-test prod-test-down
 
 help: ## Diese Übersicht
@@ -99,7 +99,11 @@ db-pull-live: ## Lokale DB mit dem Stand der Live-DB (LXC 104) überschreiben
 cache-clear: ## Symfony-Cache leeren
 	$(CONSOLE) cache:clear
 
-test: ## PHPUnit
+test-db: ## Test-DB anlegen (falls nötig) und migrieren
+	$(CONSOLE) doctrine:database:create --env=test --if-not-exists
+	$(CONSOLE) doctrine:migrations:migrate --env=test -n --allow-no-migration
+
+test: test-db ## PHPUnit (legt vorher die Test-DB an / migriert sie)
 	$(EXEC) php bin/phpunit
 
 phpstan: ## PHPStan
