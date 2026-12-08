@@ -42,6 +42,6 @@
 
     /* Zustände */
     .btn-disabled {
-        @apply bg-black/20 text-black/40 cursor-not-allowed;
+        @apply bg-neutral-900/50 text-white/40 cursor-default hover:bg-neutral-900/50;
     }
 }

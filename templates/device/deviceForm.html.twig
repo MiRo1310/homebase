@@ -12,9 +12,15 @@
             {{ form_row(form.host) }}
             {{ form_row(form.port) }}
             {{ form_row(form.username) }}
-            <twig:button color="blue">Speichern</twig:button>
-            <twig:button link="{{ path("devices") }}">Zurück</twig:button>
+            <div
+                class="mb-4 min-h-10.5" {{ vue_component("CheckConnection", {token:  csrf_token('test-connection') } ) }}>
+            </div>
+            <div class="flex gap-4">
+                <twig:button color="blue">Speichern</twig:button>
+                <twig:button link="{{ path("devices") }}">Zurück</twig:button>
+            </div>
             {{ form_end(form) }}
         </div>
+
     </div>
 {% endblock %}

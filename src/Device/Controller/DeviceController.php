@@ -9,7 +9,10 @@ use App\Device\Table\DeviceResourcesTable;
 use App\Device\Table\DevicesTable;
 use App\Entity\Device;
 use App\Repository\Device\DeviceRepository;
+use App\Repository\Device\DeviceRessourcesUpdatesByIdSpecification;
+use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,7 +24,9 @@ class DeviceController extends AbstractController
 {
     public function __construct(
         private DeviceRepository       $deviceRepository,
-        private EntityManagerInterface $entityManager
+        private EntityManagerInterface $entityManager,
+        private readonly SshConnection $sshConnection,
+
     )
     {
     }
@@ -63,6 +68,28 @@ class DeviceController extends AbstractController
         return $this->buildForm($request, $device, false);
     }
 
+    #[Route('/device/testConnection', name: 'device_testConnection', methods: ["POST"])]
+    public function deviceTestConnection(Request $request): JsonResponse
+    {
+        $token = $request->headers->get('X-CSRF-Token');
+        $ssh = null;
+        if (!$this->isCsrfTokenValid('test-connection', $token)) {
+            return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
+        }
+        try {
+            $body = json_decode($request->getContent(), true);
+            $ssh = $this->sshConnection->connection($body["device_host"], $body["device_username"], (int)$body["device_port"]);
+            $connected = $ssh->isConnected();
+
+            return new JsonResponse($connected ? 'Connection successfully established' : 'Error in connection', $connected ? Response::HTTP_OK : Response::HTTP_FORBIDDEN);
+        } catch (Exception $e) {
+            return new JsonResponse('Error in connection', Response::HTTP_FORBIDDEN);
+        } finally {
+            $ssh?->disconnect();
+        }
+
+    }
+
     #[Route('/device/remove/{id}', name: 'device_remove', methods: ["POST"])]
     public function deviceRemove(Request $request, string $id): JsonResponse
     {
@@ -87,15 +114,16 @@ class DeviceController extends AbstractController
     #[Route('/device/details/{id}', name: 'device_details', methods: ["GET"])]
     public function deviceDetails(Request $request, string $id): Response
     {
-        $device = $this->deviceRepository->findOneById($id);
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceRessourcesUpdatesByIdSpecification($id));
         if ($device === null) {
             $this->addFlash('error', 'Gerät wurde nicht gefunden.');
 
-            return $this->render('device/devices.html.twig');
+            return $this->redirectToRoute('devices');
         }
 
         return $this->render('device/deviceDetails.html.twig', ["device" => $device]);
     }
+
 
     private function buildForm(Request $request, Device $device, bool $new = true): Response
     {
@@ -117,4 +145,6 @@ class DeviceController extends AbstractController
 
         return $this->render('device/deviceForm.html.twig', ['form' => $form, "title" => $title]);
     }
+
+
 }
