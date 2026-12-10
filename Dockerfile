@@ -16,6 +16,7 @@ RUN corepack enable && yarn install --frozen-lockfile
 COPY webpack.config.js postcss.config.js tsconfig.json ./
 COPY assets/ assets/
 COPY templates/ templates/
+COPY src/ src/
 RUN yarn build
 
 # ---------- Gemeinsame Basis für dev und prod ----------
@@ -51,10 +52,10 @@ RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 # Entwicklungs-Einstellungen für PHP (Fehler anzeigen usw.)
 RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 
+# Corepack soll Yarn ohne Rückfrage herunterladen
+# Dateiänderungen von Windows kommen nicht als Ereignis an -> Webpack fragt regelmäßig ab
 ENV APP_ENV=dev \
-    # Corepack soll Yarn ohne Rückfrage herunterladen
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
-    # Dateiänderungen von Windows kommen im Container nicht als Ereignis an -> Webpack fragt regelmäßig ab
     WATCHPACK_POLLING=true
 
 # ---------- prod: Image für den Server ----------
@@ -66,6 +67,7 @@ ENV APP_ENV=prod
 
 COPY . .
 COPY --from=assets /app/public/build public/build
+COPY --from=assets /app/node_modules/lucide-static/icons node_modules/lucide-static/icons
 
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
     && composer dump-env prod \

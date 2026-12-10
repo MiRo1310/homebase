@@ -280,7 +280,7 @@ class Ressource
 
     public function getMemUsed(): int
     {
-        return $this->memTotal - $this->memAvailable;
+        return ($this->memTotal??0) - ($this->memAvailable ?? 0);
     }
 
 }
