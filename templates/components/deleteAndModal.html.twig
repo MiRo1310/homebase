@@ -1,6 +1,6 @@
 {% set route = route|default %}
 {% set params = params|default %}
-<div {{ vue_component("DeleteDeviceModal", {"path" : path(route, params), 'token':csrf_token('delete-device-' ~ params.id)}) }}>
+<div {{ vue_component("DeleteDeviceModal", {"path" : path(route, params), 'token':csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_DELETE') ~ params.id)}) }}>
     <twig:button:icon route=""></twig:button:icon>
 </div>
 

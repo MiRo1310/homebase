@@ -13,7 +13,7 @@
             {{ form_row(form.port) }}
             {{ form_row(form.username) }}
             <div
-                class="mb-4 min-h-10.5" {{ vue_component("CheckConnection", {token:  csrf_token('test-connection') } ) }}>
+                class="mb-4 min-h-10.5" {{ vue_component("CheckConnection", {token:  csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_TEST_CONNECTION')) } ) }}>
             </div>
             <div class="flex gap-4">
                 <twig:button color="blue">Speichern</twig:button>

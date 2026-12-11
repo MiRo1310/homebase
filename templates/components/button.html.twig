@@ -1,5 +1,5 @@
 {% set link = this.shouldUseRoute ? path(route, params) : link %}
 <{{ this.tag }}
-class="{{ this.classes }}"{% if link %} href="{{ link }}" {% endif %}>
+class="{{ this.classes }}"{% if link %} href="{{ link }}" {% endif %} {% if type %} type="{{ type }}" {% endif %}>
 {% block content %}{% endblock %}
 </{{ this.tag }}>
