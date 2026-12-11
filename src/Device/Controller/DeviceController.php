@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Device\Controller;
 
+use App\Account\Enum\UserRole;
 use App\Device\Form\DeviceType;
+use App\Device\Service\DeviceService;
 use App\Device\Table\DeviceResourcesTable;
 use App\Device\Table\DevicesTable;
 use App\Entity\Device;
@@ -14,18 +16,26 @@ use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Webmozart\Assert\Assert;
 
 class DeviceController extends AbstractController
 {
+    public const CSRF_UPDATE = 'device-update-frontend-';
+    public const CSRF_TEST_CONNECTION = 'test-connection';
+    public const CSRF_DELETE = 'delete-device-';
+
+
     public function __construct(
         private DeviceRepository       $deviceRepository,
         private EntityManagerInterface $entityManager,
         private readonly SshConnection $sshConnection,
+        private DeviceService          $deviceService,
 
     )
     {
@@ -73,7 +83,7 @@ class DeviceController extends AbstractController
     {
         $token = $request->headers->get('X-CSRF-Token');
         $ssh = null;
-        if (!$this->isCsrfTokenValid('test-connection', $token)) {
+        if (!$this->isCsrfTokenValid(self::CSRF_TEST_CONNECTION, $token)) {
             return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
         }
         try {
@@ -95,7 +105,7 @@ class DeviceController extends AbstractController
     {
         $token = $request->headers->get('X-CSRF-Token');
 
-        if (!$this->isCsrfTokenValid('delete-device-' . $id, $token)) {
+        if (!$this->isCsrfTokenValid(self::CSRF_DELETE . $id, $token)) {
             return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
         }
 
@@ -122,6 +132,29 @@ class DeviceController extends AbstractController
         }
 
         return $this->render('device/deviceDetails.html.twig', ["device" => $device]);
+    }
+
+    #[IsGranted(UserRole::Admin->value)]
+    #[Route('/device/update-device/{id}', name: 'device_update_frontend', methods: ["POST"])]
+    public function deviceUpdateFrontend(Request $request, string $id): Response
+    {
+        $token = $request->request->get('_token');
+        Assert::string($token);
+        if (!$this->isCsrfTokenValid(self::CSRF_UPDATE . $id, $token)) {
+            return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
+        }
+
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceRessourcesUpdatesByIdSpecification($id));
+        if ($device === null) {
+            $this->addFlash('error', 'Gerät wurde nicht gefunden.');
+
+            return $this->redirectToRoute('devices');
+        }
+
+        $this->deviceService->refreshPackageListsForDevice(new BufferedOutput(), $device);
+        $this->deviceService->refreshDeviceRessource(new BufferedOutput(), [$device]);
+        $this->addFlash("success", "Daten wurden erfolgreich aktualisiert");
+        return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
     }
 
 

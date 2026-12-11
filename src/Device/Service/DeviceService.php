@@ -75,8 +75,23 @@ class DeviceService
             return false;
         }
 
-        $failed = 0;
+        $failed = $this->refreshDeviceRessource($output, $devices);
+        if ($failed === 0) {
 
+            return true;
+        }
+        $output->writeln("For " . $failed . " devices failed to get ressource infos.");
+        return false;
+    }
+
+    /**
+     * @param OutputInterface $output
+     * @param array<Device> $devices
+     * @return int
+     */
+    public function refreshDeviceRessource(OutputInterface $output, array $devices): int
+    {
+        $failed = 0;
         foreach ($devices as $device) {
             $ressource = $this->getDeviceRessourceUsage($output, $device);
             if (!$ressource) {
@@ -85,13 +100,9 @@ class DeviceService
             };
 
             $this->writeResources($device, $ressource);
-        }
-        if ($failed === 0) {
 
-            return true;
         }
-        $output->writeln("For " . $failed . " devices failed to get ressource infos.");
-        return false;
+        return $failed;
     }
 
     public function refreshPackageLists(OutputInterface $output, ?string $deviceName = null): bool
@@ -243,7 +254,7 @@ class DeviceService
         $this->entityManager->flush();
     }
 
-    private function refreshPackageListsForDevice(OutputInterface $output, Device $device): bool
+    public function refreshPackageListsForDevice(OutputInterface $output, Device $device): bool
     {
         $host = $device->getHost();
         $port = $device->getPort();

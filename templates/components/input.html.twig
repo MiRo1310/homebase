@@ -1,0 +1,27 @@
+{% set label = label|default(null) %}
+{% set class = class|default %}
+{% set type = type|default('text') %}
+{% set name = name|default %}
+{% set value = value|default %}
+{% set autofocus = autofocus|default(false) %}
+{% set isCheckbox = type == 'checkbox' %}
+
+{% set inputClass = isCheckbox
+    ? 'size-4 accent-white cursor-pointer'
+    : 'w-full mt-1 rounded-md border border-black/20 px-3 py-2 text-sm bg-white text-black placeholder:text-black/40 focus:outline-none focus:border-black disabled:bg-black/5 disabled:cursor-not-allowed disabled:opacity-60' %}
+
+{% set labelClass = isCheckbox
+    ? 'flex items-center gap-2 cursor-pointer'
+    : 'block' %}
+
+{% if label %}
+<label class="{{ labelClass }} text-xs font-medium text-white mb-4">
+    {% if not isCheckbox %}<span>{{ label }}</span>{% endif %}
+{% endif %}
+    <input class="{{ inputClass }} {{ class }}" type="{{ type }}"
+           {% if name %}name="{{ name }}"{% endif %}
+           value="{{ value }}" {% if autofocus %}autofocus{% endif %}>
+{% if label %}
+    {% if isCheckbox %}<span>{{ label }}</span>{% endif %}
+</label>
+{% endif %}

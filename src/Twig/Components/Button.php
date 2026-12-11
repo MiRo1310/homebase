@@ -27,6 +27,8 @@ class Button
      */
     public ?array $params = null;
 
+    public ?string $type = null;
+
 
     public function getTag(): string
     {
