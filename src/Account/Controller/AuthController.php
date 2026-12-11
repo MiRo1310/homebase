@@ -18,7 +18,7 @@ class AuthController extends AbstractController
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if ($this->isGranted('IS_AUTHENTICATED_FULLY')) {
-            return $this->redirectToRoute('dashboard');
+            return $this->redirectToRoute('app_account');
         }
 
         return $this->render('security/login.html.twig', [
@@ -32,5 +32,11 @@ class AuthController extends AbstractController
     public function logout(): never
     {
         throw new \LogicException('This method can be blank - it will be intercepted by the logout key on your firewall.');
+    }
+
+    #[Route('/account', name: '_account')]
+    public function account(): Response
+    {
+        return $this->render("account/account.html.twig");
     }
 }

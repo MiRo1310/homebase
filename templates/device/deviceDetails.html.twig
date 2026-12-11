@@ -28,7 +28,16 @@
                 <twig:button variant="blue" link="{{ path('device_edit', {id: device.id}) }}">Bearbeiten</twig:button>
             </div>
         </div>
-
+        {% if app.user !== null %}
+            <div class="mb-4">
+                <twig:formSubmitBtn
+                    token="{{ constant('App\\Device\\Controller\\DeviceController::CSRF_UPDATE') ~ device.id }}"
+                    path="{{ path('device_update_frontend', {id: device.id}) }}"
+                >
+                    Aktualisieren
+                </twig:formSubmitBtn>
+            </div>
+        {% endif %}
         {# Verbindungsdaten #}
         <section class="bg-neutral-900 border border-neutral-700 rounded-md p-6">
             <h2 class="text-lg font-semibold mb-4">Verbindung</h2>

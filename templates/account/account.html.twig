@@ -1,0 +1,14 @@
+{% extends 'layout/base.html.twig' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block body %}
+    <div class="grid grid-cols-3">
+        <div class="col-start-2 text-white">
+            <h1 class="mb-4 font-bold ">Account</h1>
+            <p class="mb-4 text-sm">Eingeloggt als {{ app.user.userIdentifier }}</p>
+            <twig:button link="{{ logout_path() }}">Logout</twig:button>
+        </div>
+    </div>
+
+{% endblock %}
