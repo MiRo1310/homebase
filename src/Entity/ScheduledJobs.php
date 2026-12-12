@@ -2,11 +2,11 @@
 
 namespace App\Entity;
 
-use App\Repository\Ressource\RessourceRepository;
+use App\Repository\ScheduledJobs\ScheduledJobsRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity(repositoryClass: RessourceRepository::class)]
+#[ORM\Entity(repositoryClass: ScheduledJobsRepository::class)]
 class ScheduledJobs
 {
     #[ORM\Id]
@@ -77,7 +77,7 @@ class ScheduledJobs
      * @param \DateTimeImmutable|null $now
      * @return void
      */
-    function recordRun(bool $success, ?string $message, ?\DateTimeImmutable $now): void
+    function recordRun(bool $success, ?string $message, ?\DateTimeImmutable $now = null): void
     {
         $this->message = $message;
         $this->success = $success;

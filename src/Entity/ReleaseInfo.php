@@ -70,7 +70,13 @@ class ReleaseInfo
         return $this->publishedAt;
     }
 
-    public function markChecked(?string $latestVersion, ?\DateTimeImmutable $publishedAt, ?\DateTimeImmutable $now): void
+    /**
+     * @param string|null $latestVersion
+     * @param \DateTimeImmutable|null $publishedAt
+     * @param \DateTimeImmutable|null $now
+     * @return void
+     */
+    public function markChecked(?string $latestVersion, ?\DateTimeImmutable $publishedAt, ?\DateTimeImmutable $now = null): void
     {
         $this->latestVersion = $latestVersion;
         $this->publishedAt = $publishedAt;
