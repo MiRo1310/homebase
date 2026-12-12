@@ -3,10 +3,13 @@
 namespace App\Repository\ScheduledJobs;
 
 use App\Entity\ScheduledJobs;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use App\Repository\SpecificationRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-class ScheduledJobsRepository extends ServiceEntityRepository
+/**
+ * @extends SpecificationRepository<ScheduledJobs>
+ */
+class ScheduledJobsRepository extends SpecificationRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
