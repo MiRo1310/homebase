@@ -3,19 +3,53 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block body %}
-    <p class="text-white mb-4">Dashboard</p>
-    <div class="flex items-center gap-4">
+    {# TODO: latestVersion ist ein Platzhalter, kommt später aus der DB (ReleaseInfo, per Scheduler von GitHub geholt) #}
+    <div class="mb-6 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
+        <twig:imageVersion name="Homebase" version="{{ app_version }}" :latestVersion="null"/>
+        <twig:imageVersion name="C#-Backend" version="..." latestVersion="..."/>
+    </div>
 
-        <a href="{{ path('devices') }}">
-            <div class="w-40 h-60 bg-neutral-700 rounded-md p-2">
-                <span class="text-white">Geräte</span>
+    {# TODO: Platzhalter, sollen später aus dem Controller kommen #}
+    {% set deviceCount = 2 %}
+    {% set updateCount = 5 %}
+    {% set securityCount = 1 %}
+    {% set avgCpu = 12 %}
+    {% set lastSync = '11.12.2026 08:00' %}
+
+    <div class="grid max-w-3xl grid-cols-1 gap-4 text-white sm:grid-cols-2">
+
+        <a href="{{ path('devices') }}"
+           class="group flex flex-col rounded-md bg-neutral-700 p-4 transition hover:bg-neutral-600">
+            <div class="mb-4 flex items-center justify-between">
+                <span class="flex items-center gap-2 text-neutral-300">{{ lucide_icon('server', 20) }} Geräte</span>
+                <span
+                    class="text-neutral-400 transition group-hover:translate-x-1">{{ lucide_icon('chevron-right', 20) }}</span>
+            </div>
+            <p class="text-4xl font-bold">{{ deviceCount }}</p>
+            <p class="mb-4 text-sm text-neutral-400">verwaltete Geräte</p>
+            <div class="mt-auto flex flex-wrap gap-2 text-xs">
+                <span
+                    class="rounded-full px-2 py-1 {{ updateCount > 0 ? 'bg-yellow-900/60 text-yellow-300' : 'bg-green-900/60 text-green-300' }}">
+                    {{ updateCount }} {{ updateCount == 1 ? 'Update' : 'Updates' }}
+                </span>
+                {% if securityCount > 0 %}
+                    <span
+                        class="rounded-full bg-red-900/60 px-2 py-1 text-red-300">{{ securityCount }} Sicherheit</span>
+                {% endif %}
             </div>
         </a>
 
-        <a href="{{ path('device_ressourcen') }}">
-            <div class="w-40 h-60 bg-neutral-700 rounded-md p-2">
-                <span class="text-white">Geräte Ressourcen</span>
+        <a href="{{ path('device_ressourcen') }}"
+           class="group flex flex-col rounded-md bg-neutral-700 p-4 transition hover:bg-neutral-600">
+            <div class="mb-4 flex items-center justify-between">
+                <span
+                    class="flex items-center gap-2 text-neutral-300">{{ lucide_icon('activity', 20) }} Ressourcen</span>
+                <span
+                    class="text-neutral-400 transition group-hover:translate-x-1">{{ lucide_icon('chevron-right', 20) }}</span>
             </div>
+            <p class="text-4xl font-bold">{{ avgCpu }} %</p>
+            <p class="mb-4 text-sm text-neutral-400">CPU im Schnitt</p>
+            <p class="mt-auto text-xs text-neutral-400">Letzte Messung: {{ lastSync }}</p>
         </a>
     </div>
 {% endblock %}
