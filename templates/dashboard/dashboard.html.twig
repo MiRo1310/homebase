@@ -3,10 +3,12 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block body %}
-    {# TODO: latestVersion ist ein Platzhalter, kommt später aus der DB (ReleaseInfo, per Scheduler von GitHub geholt) #}
     <div class="mb-6 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
-        <twig:imageVersion name="Homebase" version="{{ app_version }}" :latestVersion="null"/>
-        <twig:imageVersion name="C#-Backend" version="..." latestVersion="..."/>
+        {% set labelHomebase = constant('App\\Release\\Enum\\Application::HOMEBASE').containerName %}
+        <twig:imageVersion name="{{ labelHomebase }}" versions="{{ versions[labelHomebase] ?? null }}"/>
+
+        {% set labelCSharp = constant('App\\Release\\Enum\\Application::CSHARP').containerName %}
+        <twig:imageVersion name="{{ labelCSharp }}" versions="{{ versions[labelCSharp] ?? null }}"/>
     </div>
 
     {% set lastResourceSync = scheduledJob?.lastRunAt %}

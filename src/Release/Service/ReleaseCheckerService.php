@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Release\Service;
+
+use App\Entity\Device;
+use App\Entity\ReleaseInfo;
+use App\Release\DockerCommand;
+use App\Release\Enum\Application;
+use App\Release\ReleaseParser;
+use App\Repository\Device\DeviceByDeviceNameSpecification;
+use App\Repository\Device\DeviceRepository;
+use App\Repository\ReleaseInfo\ReleaseInfoByNameSpecification;
+use App\Repository\ReleaseInfo\ReleaseInfoRepository;
+use App\Ssh\SshConnection;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+class ReleaseCheckerService
+{
+    const DOCKER_HOST = "Docker";
+
+    public function __construct(
+        private readonly ReleaseInfoRepository  $releaseInfoRepository,
+        private readonly HttpClientInterface    $httpClient,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly SshConnection          $sshConnection,
+        private readonly DeviceRepository       $deviceRepository,
+        private readonly ReleaseParser          $releaseParser
+    )
+    {
+    }
+
+    public function refreshAllReleases(): bool
+    {
+        $dockerContainers = $this->releaseParser->parseContainerWithRelease($this->getInstalledDockerReleaseVersions());
+
+        try {
+            foreach (Application::cases() as $application) {
+                $content = $this->getGithubRelease($application);
+
+                $this->updateRelease(
+                    $application,
+                    installedVersion: $this->getCurrentReleaseByApplication($application, $dockerContainers),
+                    tagName: $content["tag_name"],
+                    publishedAt: $content["published_at"]);
+            }
+            return true;
+        } catch (\Exception $e) {
+            return false;
+        }
+    }
+
+    /**
+     * @param Application $application
+     * @param array<string, string|null> $dockerContainers
+     * @return string|null
+     */
+    private function getCurrentReleaseByApplication(Application $application, array $dockerContainers): string|null
+    {
+        return $dockerContainers[$application->dockerName()] ?: null;
+    }
+
+    private function getInstalledDockerReleaseVersions(): string|null
+    {
+        /** @var Device|null $device */
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceByDeviceNameSpecification(self::DOCKER_HOST));
+        if (!$device) {
+            return null;
+        }
+        $connection = $this->sshConnection->connection($device->getHost(), $device->getUsername(), $device->getPort());
+
+        return $connection->exec(DockerCommand::CONTAINER_VERSIONS);
+    }
+
+
+    /**
+     * @param string|null $publishedAt
+     * @return \DateTimeImmutable|null
+     * @throws \DateMalformedStringException
+     */
+    private function getDateTimeImmutable(?string $publishedAt): ?\DateTimeImmutable
+    {
+        return $publishedAt ? new \DateTimeImmutable($publishedAt) : null;
+    }
+
+    private function updateRelease(Application $urlType, ?string $installedVersion = null, ?string $tagName = null, ?string $publishedAt = null): void
+    {
+        $name = $urlType->containerName();
+        /** @var ReleaseInfo|null $releaseInfo */
+        $releaseInfo = $this->releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($name));
+
+        if ($releaseInfo === null) {
+            $releaseInfo = new ReleaseInfo($name);
+            $releaseInfo->markChecked($tagName, $installedVersion, $this->getDateTimeImmutable($publishedAt));
+            $this->entityManager->persist($releaseInfo);
+            $this->entityManager->flush();
+            return;
+        }
+        $releaseInfo->markChecked($tagName, $installedVersion, $this->getDateTimeImmutable($publishedAt));
+        $this->entityManager->flush();
+    }
+
+    private function getGithubRelease(Application $urlType): mixed
+    {
+        $response = $this->httpClient->request("GET", $urlType->value, [
+            "headers" => [
+                'Accept' => 'application/vnd.github+json',
+                'User-Agent' => 'homebase-release-check',
+                'X-GitHub-Api-Version' => '2022-11-28',
+            ]
+        ]);
+
+        return json_decode($response->getContent(), true);
+    }
+
+    public function getReleaseInfos(): array
+    {
+        $releases = [
+        ];
+
+        foreach (Application::cases() as $type) {
+            /** @var ReleaseInfo|null $releaseInfo */
+            $releaseInfo = $this->releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($type->containerName()));
+            $releases[$type->containerName()] = [
+                "latest" => $releaseInfo->getLatestVersion() ?? null,
+                "installed" => $releaseInfo->getInstalledVersion() ?? null
+
+            ];
+        }
+
+        return $releases;
+    }
+}
