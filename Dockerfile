@@ -73,7 +73,3 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
     && composer dump-env prod \
     && php bin/console cache:clear \
     && chown -R www-data:www-data var
-
-# Version des Releases, kommt aus GitHub Actions (build-args)
-ARG APP_VERSION=dev
-ENV APP_VERSION=$APP_VERSION

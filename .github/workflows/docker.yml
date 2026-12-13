@@ -46,8 +46,6 @@ jobs:
             -   name: Image bauen und pushen
                 uses: docker/build-push-action@v7
                 with:
-                    build-args: |
-                        APP_VERSION=${{ github.ref_name }}
                     context: .
                     target: prod
                     push: true
