@@ -1,8 +1,5 @@
 twig:
     file_name_pattern: '*.twig'
-    globals:
-        app_version: '%env(APP_VERSION)%'
-
     form_themes:
         - 'form/fields.html.twig'
 
