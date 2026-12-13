@@ -113,6 +113,9 @@ class ReleaseCheckerService
         return json_decode($response->getContent(), true);
     }
 
+    /**
+     * @return array<string,array{latest: ?string, installed: ?string}>
+     */
     public function getReleaseInfos(): array
     {
         $releases = [
@@ -121,10 +124,10 @@ class ReleaseCheckerService
         foreach (Application::cases() as $type) {
             /** @var ReleaseInfo|null $releaseInfo */
             $releaseInfo = $this->releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($type->containerName()));
-            $releases[$type->containerName()] = [
-                "latest" => $releaseInfo->getLatestVersion() ?? null,
-                "installed" => $releaseInfo->getInstalledVersion() ?? null
 
+            $releases[$type->containerName()] = [
+                "latest" => $releaseInfo?->getLatestVersion() ?? null,
+                "installed" => $releaseInfo?->getInstalledVersion() ?? null
             ];
         }
 
