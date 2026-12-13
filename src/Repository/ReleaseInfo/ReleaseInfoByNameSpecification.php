@@ -5,7 +5,7 @@ namespace App\Repository\ReleaseInfo;
 use App\Interface\Specification;
 use Doctrine\ORM\QueryBuilder;
 
-class ReleaseInfoByNameSpecification implements Specification
+readonly class ReleaseInfoByNameSpecification implements Specification
 {
     public function __construct(private string $name)
     {

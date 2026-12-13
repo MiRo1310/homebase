@@ -4,7 +4,8 @@ Checkliste, um ein Gerät (LXC-Container, VM, Raspberry Pi …) so einzurichten,
 
 - Systemwerte und Updates **auslesen** kann (kein root nötig),
 - die **Paketlisten aktualisieren** (`apt-get update`) und
-- Updates **installieren** (`apt-get upgrade`) kann.
+- Updates **installieren** (`apt-get upgrade`) kann,
+- nur auf dem Docker-Host: die **installierten Versionen** der Container lesen kann (Schritt 10).
 
 Jedes Gerät wird damit **einmal** vollständig eingerichtet, auch wenn das Upgrade im Backend noch nicht gebaut ist.
 
@@ -219,6 +220,70 @@ VALUES ('Mein Gerät', '192.168.1.x', 22, 'deviceuser', NOW(), NOW());
 
 - Test: `php bin/console app:device:sync-updates "Mein Gerät"` läuft ohne Fehler
 
+## 10. Nur Docker-Host: Container-Versionen freigeben
+
+Nur auf dem **Docker-LXC** (192.168.1.8). Das Backend liest darüber die **installierte Version** jeder Anwendung
+(Homebase, C#-Backend …) für die Versionskarten auf dem Dashboard.
+
+Die Version kommt aus dem Image-Label `org.opencontainers.image.version`. Das setzt `docker/metadata-action` im
+Docker-Workflow automatisch (bei einem Release = Tag, z. B. `0.2.0`). Ein Image ohne dieses Label liefert eine
+**leere** Version.
+
+### Warum ein Skript statt `docker` direkt
+
+- Der SSH-Benutzer kommt **nicht** in die Gruppe `docker`. Die ist praktisch root
+  (`docker run -v /:/host … chroot /host` = Root-Shell auf dem Host).
+- Den `docker ps --format …`-Befehl direkt in sudoers freizugeben ist fehleranfällig (`{{`, `"`, `'`, `\t` müssten
+  exakt maskiert werden), und `docker *` würde wieder alles erlauben.
+- Das Skript gehört root, hat keine Parameter und kann nur Namen und Versionen auflisten. Genau dieses eine Skript wird
+  per sudoers erlaubt.
+
+### Einrichten (als root)
+
+```bash
+cat > /usr/local/bin/container-versions <<'EOF'
+#!/bin/sh
+exec docker ps --format '{{.Names}}\t{{.Label "org.opencontainers.image.version"}}'
+EOF
+chown root:root /usr/local/bin/container-versions
+chmod 755 /usr/local/bin/container-versions
+```
+
+**Das Skript muss root gehören und darf für den SSH-Benutzer nicht beschreibbar sein.** Sonst könnte er beliebige
+Befehle hineinschreiben und per sudo als root ausführen.
+
+In die sudoers-Datei des Geräts (`sudo visudo -f /etc/sudoers.d/phpbackend`) zusätzlich, `deviceuser` ersetzen:
+
+```
+deviceuser ALL=(root) NOPASSWD: /usr/local/bin/container-versions
+```
+
+### Testen
+
+Vom Backend-Rechner aus, so wie das Backend es aufruft:
+
+```bash
+ssh -i <pfad-aus-SSH_PATH> deviceuser@192.168.1.8 "sudo -n /usr/local/bin/container-versions"
+```
+
+- Test: keine Passwortabfrage, eine Zeile pro **laufendem** Container: `Name<TAB>Version`
+- Test (Gegenprobe): `sudo -n docker ps` wird abgelehnt (`a password is required`)
+
+Beispielausgabe (13.12.2026):
+
+```
+phpbackend-worker-1	0.2.0
+phpbackend-app-1	0.2.0
+BackendServer	
+mysql-db	
+portainer	
+```
+
+Container ohne Label (hier `BackendServer`, `mysql-db`, `portainer`) haben eine leere Version. Damit das C#-Backend
+(`BackendServer`) eine Version zeigt, muss sein Docker-Workflow die Labels von `docker/metadata-action` mit ins Image
+geben (`labels: ${{ steps.meta.outputs.labels }}`) und der Container mit einem neuen Release-Image laufen. Ein
+gestoppter Container taucht gar nicht auf (`docker ps` zeigt nur laufende).
+
 ---
 
 ## Die Befehle, die das Backend schickt
@@ -232,6 +297,12 @@ angepasst werden.
 | Paketlisten aktualisieren | `AptCommand::REFRESH_PACKAGE_LISTS` | `timeout 120 sudo -n apt-get -o DPkg::Lock::Timeout=60 update -qq` |
 | Updates installieren | `AptCommand::UPGRADE` | `DEBIAN_FRONTEND=noninteractive timeout 3600 sudo -n apt-get -o DPkg::Lock::Timeout=60 -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade` |
 | Updates auslesen (kein root) | `AptCommand::SIMULATE_UPGRADE` | `apt-get -s upgrade` |
+
+Nur auf dem Docker-Host (Schritt 10), Konstante in `src/Release/DockerCommand.php`:
+
+| Zweck | Konstante | Befehl |
+|---|---|---|
+| Installierte Versionen der Container | `DockerCommand::CONTAINER_VERSIONS` | `sudo -n /usr/local/bin/container-versions` |
 
 Die Laufzeitgrenzen auf dem Gerät stehen als `AptCommand::REFRESH_PACKAGE_LISTS_TIMEOUT_SECONDS` und
 `AptCommand::UPGRADE_TIMEOUT_SECONDS` daneben, damit das SSH-Timeout in PHP daraus abgeleitet werden kann.
@@ -251,6 +322,8 @@ Die Laufzeitgrenzen auf dem Gerät stehen als `AptCommand::REFRESH_PACKAGE_LISTS
 | `Could not get lock /var/lib/apt/lists/lock` | ein anderer `apt`-Prozess läuft noch, siehe unten |
 | `syntax error` beim Speichern | Zeile umgebrochen oder `:`/`=` nicht maskiert |
 | SSH fragt nach Passwort | `authorized_keys` fehlt, falscher Schlüssel oder zu offene Rechte auf `~/.ssh` |
+| Container-Version leer | Image hat kein Label `org.opencontainers.image.version` (Workflow ohne `labels`, oder altes Image) |
+| Anwendung fehlt in der Versionsliste | Container läuft nicht, oder der Container-Name im Code passt nicht zu `docker ps` |
 
 Wer den APT-Lock hält:
 

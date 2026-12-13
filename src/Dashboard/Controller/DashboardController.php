@@ -6,6 +6,7 @@ namespace App\Dashboard\Controller;
 
 use App\Device\Table\DeviceResourcesTable;
 use App\Entity\Device;
+use App\Release\Service\ReleaseCheckerService;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\Device\DeviceUpdateRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
@@ -22,6 +23,7 @@ class DashboardController extends AbstractController
         private readonly DeviceUpdateRepository   $deviceUpdateRepository,
         private readonly ScheduledJobService      $scheduledJobService,
         private readonly DeviceResourceRepository $deviceResourceRepository,
+        private readonly ReleaseCheckerService    $checkerService
     )
     {
     }
@@ -38,7 +40,8 @@ class DashboardController extends AbstractController
             "avgCpu" => $this->deviceResourceRepository->cpuAverage(),
             "deviceCount" => $this->deviceRepository->count(),
             "updateCount" => $this->deviceUpdateRepository->getUpdates()["total"],
-            "securityCount" => $this->deviceUpdateRepository->getUpdates()["security"]
+            "securityCount" => $this->deviceUpdateRepository->getUpdates()["security"],
+            "versions" => $this->checkerService->getReleaseInfos()
         ]);
     }
 

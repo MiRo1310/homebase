@@ -3,7 +3,7 @@
 namespace App\Tests\Entity;
 
 use App\Entity\ReleaseInfo;
-use App\Repository\ReleaseInfo\releaseInfoByNameSpecification;
+use App\Repository\ReleaseInfo\ReleaseInfoByNameSpecification;
 use App\Repository\ReleaseInfo\ReleaseInfoRepository;
 use App\Tests\Helper\KernelTestCase;
 use Doctrine\ORM\Tools\SchemaValidator;
@@ -27,7 +27,8 @@ class ReleaseInfoKernelTest extends KernelTestCase
         $releaseInfo = new ReleaseInfo($name);
         $publishedAt = new \DateTimeImmutable();
         $latestVersion = "10.0.0";
-        $releaseInfo->markChecked($latestVersion, $publishedAt);
+        $currentVersion = "9.0.0";
+        $releaseInfo->markChecked($latestVersion, $currentVersion, $publishedAt);
 
         $em->persist($releaseInfo);
         $em->flush();
@@ -49,7 +50,7 @@ class ReleaseInfoKernelTest extends KernelTestCase
         $releaseInfo = new ReleaseInfo($name);
         $publishedAt = null;
         $latestVersion = null;
-        $releaseInfo->markChecked($latestVersion, $publishedAt);
+        $releaseInfo->markChecked($latestVersion, null, $publishedAt);
 
         $em->persist($releaseInfo);
         $em->flush();
@@ -59,6 +60,38 @@ class ReleaseInfoKernelTest extends KernelTestCase
         $releaseInfoDb = $releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($name));
 
         static::assertSame($latestVersion, $releaseInfoDb->getLatestVersion());
+    }
+
+    public function testSetVersionWillNotOverrideIfResultIsNull(): void
+    {
+        $name = uniqid("test_");
+        $releaseInfo = new ReleaseInfo($name);
+
+        $latestVersion = "2.0.0";
+        $installedVersion = "1.0.0";
+
+        $releaseInfo->markChecked($latestVersion, $installedVersion, null);
+        $this->persistAndFlush($releaseInfo);
+
+        $this->entityManger()->clear();
+        $releaseInfoRepository = $this->get(ReleaseInfoRepository::class);
+
+        /** @var ReleaseInfo $releaseInfo */
+        $releaseInfo = $releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($name));
+
+        $latestVersionBefore = $releaseInfo->getLatestVersion();
+        $installedVersionBefore = $releaseInfo->getInstalledVersion();
+        $checkedAt = $releaseInfo->getInstalledCheckedAt();
+
+        $releaseInfo->markChecked(null, null, null);
+        $this->persistAndFlush($releaseInfo);
+
+        /** @var ReleaseInfo $releaseInfoDb */
+        $releaseInfoDb = $releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($name));
+
+        static::assertSame($latestVersionBefore, $releaseInfoDb->getLatestVersion());
+        static::assertSame($installedVersionBefore, $releaseInfoDb->getInstalledVersion());
+        static::assertSame($checkedAt, $releaseInfoDb->getInstalledCheckedAt());
     }
 
     /**
@@ -73,7 +106,7 @@ class ReleaseInfoKernelTest extends KernelTestCase
         $releaseInfo = new ReleaseInfo($name);
         $publishedAt = new \DateTimeImmutable();
         $latestVersion = "10.0.0";
-        $releaseInfo->markChecked($latestVersion, $publishedAt);
+        $releaseInfo->markChecked($latestVersion, null, $publishedAt);
 
         $em->persist($releaseInfo);
         $em->flush();
@@ -83,7 +116,7 @@ class ReleaseInfoKernelTest extends KernelTestCase
         $releaseInfoDb = $releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($name));
 
         $newVersion = "11.0.0";
-        $releaseInfoDb->markChecked($newVersion, new \DateTimeImmutable());
+        $releaseInfoDb->markChecked($newVersion, null, new \DateTimeImmutable());
         $em->flush();
         $em->clear();
 

@@ -19,8 +19,14 @@ class ReleaseInfo
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $latestVersion = null;
 
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $installedVersion = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $publishedAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $installedCheckedAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $checkedAt;
@@ -71,15 +77,33 @@ class ReleaseInfo
     }
 
     /**
+     * @return string|null
+     */
+    public function getInstalledVersion(): ?string
+    {
+        return $this->installedVersion;
+    }
+
+    /**
+     * @return \DateTimeImmutable|null
+     */
+    public function getInstalledCheckedAt(): ?\DateTimeImmutable
+    {
+        return $this->installedCheckedAt;
+    }
+
+    /**
      * @param string|null $latestVersion
      * @param \DateTimeImmutable|null $publishedAt
      * @param \DateTimeImmutable|null $now
      * @return void
      */
-    public function markChecked(?string $latestVersion, ?\DateTimeImmutable $publishedAt, ?\DateTimeImmutable $now = null): void
+    public function markChecked(?string $latestVersion, ?string $installedVersion, ?\DateTimeImmutable $publishedAt, ?\DateTimeImmutable $now = null): void
     {
-        $this->latestVersion = $latestVersion;
-        $this->publishedAt = $publishedAt;
+        $this->latestVersion = $latestVersion ?? $this->latestVersion;
+        $this->installedVersion = $installedVersion ?? $this->installedVersion;
+        $this->publishedAt = $publishedAt ?? $this->publishedAt;
         $this->checkedAt = $now ?? new \DateTimeImmutable();
+        $this->installedCheckedAt = $installedVersion ? new \DateTimeImmutable() : $this->installedCheckedAt;
     }
 }

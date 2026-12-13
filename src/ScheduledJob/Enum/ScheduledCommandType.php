@@ -7,4 +7,6 @@ enum ScheduledCommandType: string
     case DeviceSyncUpdate = "app:device:sync-updates";
     case DeviceSyncResource = 'app:device:sync-resource';
     case DeviceRefreshPackageList = 'app:device:refresh-package-lists';
+
+    case RefreshReleases = 'app:refresh:releases';
 }
