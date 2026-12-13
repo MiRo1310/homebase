@@ -2,13 +2,13 @@
 
 namespace App\Entity;
 
-use App\Repository\Ressource\RessourceRepository;
+use App\Repository\DeviceResource\DeviceResourceRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\HasLifecycleCallbacks]
-#[ORM\Entity(repositoryClass: RessourceRepository::class)]
-class Ressource
+#[ORM\Entity(repositoryClass: DeviceResourceRepository::class)]
+class DeviceResource
 {
     use Timestampable;
 
@@ -17,8 +17,8 @@ class Ressource
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\OneToOne(inversedBy: 'ressource')]                 // inversedBy nur, wenn Device eine Gegen-Property bekommt
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]  // Pflicht; Gerät gelöscht -> Ressource wird mitgelöscht
+    #[ORM\OneToOne(inversedBy: 'resource')]                 // inversedBy nur, wenn Device eine Gegen-Property bekommt
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]  // Pflicht; Gerät gelöscht -> DeviceResource wird mitgelöscht
     private Device $device;
 
     #[ORM\Column(length: 100)]
@@ -33,8 +33,8 @@ class Ressource
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $osVersionCodenName = null;
 
-    #[ORM\Column]
-    private float $cpuUsagePercent;
+    #[ORM\Column(nullable: true)]
+    private ?float $cpuUsagePercent = null;
 
     #[ORM\Column]
     private float $cores;
@@ -117,12 +117,12 @@ class Ressource
         return $this->cores;
     }
 
-    public function setCpuUsagePercent(float $cpuUsagePercent): void
+    public function setCpuUsagePercent(?float $cpuUsagePercent): void
     {
         $this->cpuUsagePercent = $cpuUsagePercent;
     }
 
-    public function getCpuUsagePercent(): float
+    public function getCpuUsagePercent(): float|null
     {
         return $this->cpuUsagePercent;
     }
@@ -280,7 +280,7 @@ class Ressource
 
     public function getMemUsed(): int
     {
-        return ($this->memTotal??0) - ($this->memAvailable ?? 0);
+        return ($this->memTotal ?? 0) - ($this->memAvailable ?? 0);
     }
 
 }

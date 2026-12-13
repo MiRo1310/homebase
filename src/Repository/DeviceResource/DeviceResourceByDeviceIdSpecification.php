@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Repository\Ressource;
+namespace App\Repository\DeviceResource;
 
 use App\Interface\Specification;
 use Doctrine\ORM\QueryBuilder;
 
-class RessourceByDeviceIdSpecification implements Specification
+class DeviceResourceByDeviceIdSpecification implements Specification
 
 {
     public function __construct(

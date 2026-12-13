@@ -69,10 +69,10 @@
             <span>Aktualisiert: {{ device.updatedAt ? device.updatedAt|date('d.m.Y H:i') : '–' }}</span>
         </div>
 
-        {# Ressourcen der letzten Messung; ein neues Gerät hat noch keine (ressource = null) #}
-        {% set r = device.ressource %}
+        {# Ressourcen der letzten Messung; ein neues Gerät hat noch keine (resource = null) #}
+        {% set r = device.resource %}
 
-        <section {{ php_test_attribute("device_detail_ressource") }}
+        <section {{ php_test_attribute("device_detail_resource") }}
             class="bg-neutral-900 border border-neutral-700 rounded-md p-6 mt-8">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-lg font-semibold">Ressourcen</h2>
@@ -82,7 +82,7 @@
             </div>
 
             {% if r is null %}
-                <p {{ php_test_attribute("device_detail_ressource_empty") }} class="text-neutral-400 text-sm">
+                <p {{ php_test_attribute("device_detail_resource_empty") }} class="text-neutral-400 text-sm">
                     Noch keine Messung vorhanden.
                 </p>
             {% else %}

@@ -2,17 +2,17 @@
 
 namespace App\Repository\ScheduledJobs;
 
-use App\Entity\ScheduledJobs;
+use App\Entity\ScheduledJob;
 use App\Repository\SpecificationRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @extends SpecificationRepository<ScheduledJobs>
+ * @extends SpecificationRepository<ScheduledJob>
  */
-class ScheduledJobsRepository extends SpecificationRepository
+class ScheduledJobRepository extends SpecificationRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, ScheduledJobs::class);
+        parent::__construct($registry, ScheduledJob::class);
     }
 }

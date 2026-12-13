@@ -27,8 +27,8 @@ class Device
     #[ORM\OneToMany(targetEntity: DeviceUpdate::class, mappedBy: 'device', orphanRemoval: true, cascade: ['persist'])] // ein Gerät -> viele Updates; mappedBy = Property $device in DeviceUpdate; orphanRemoval = aus der Liste entfernt -> beim flush() aus der DB gelöscht; cascade persist = neu zur Liste hinzugefügte Updates werden beim flush() automatisch gespeichert (nur Doctrine/PHP, keine Migration nötig)
     private Collection $updates; // Doctrine\Common\Collections\Collection (Interface); Doctrine füllt sie beim Laden selbst
 
-    #[ORM\OneToOne(mappedBy: 'device')]   // mappedBy = Property $device in Ressource
-    private ?Ressource $ressource = null; // nullable: ein neues Gerät hat noch keine Messung
+    #[ORM\OneToOne(mappedBy: 'device')]   // mappedBy = Property $device in DeviceResource
+    private ?DeviceResource $resource = null; // nullable: ein neues Gerät hat noch keine Messung
 
     #[Assert\NotBlank(message: 'Bitte einen Namen angeben.')]
     #[ORM\Column(length: 50, unique: true)]
@@ -144,10 +144,10 @@ class Device
     }
 
     /**
-     * @return Ressource|null
+     * @return DeviceResource|null
      */
-    public function getRessource(): ?Ressource
+    public function getResource(): ?DeviceResource
     {
-        return $this->ressource;
+        return $this->resource;
     }
 }
