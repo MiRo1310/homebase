@@ -5,14 +5,14 @@ namespace App\Device\Service;
 use App\Device\Apt\AptCommand;
 use App\Device\Apt\AptUpgradeParser;
 use App\Device\Dto\Packages;
-use App\Device\Dto\RessourceDto;
-use App\Device\Ressource\RessourceUsageParser;
+use App\Device\Dto\ResourceDto;
+use App\Device\Resource\ResourceUsageParser;
 use App\Entity\Device;
-use App\Entity\Ressource;
+use App\Entity\DeviceResource;
 use App\Repository\Device\DeviceByDeviceNameSpecification;
 use App\Repository\Device\DeviceRepository;
-use App\Repository\Ressource\RessourceByDeviceIdSpecification;
-use App\Repository\Ressource\RessourceRepository;
+use App\Repository\DeviceResource\DeviceResourceByDeviceIdSpecification;
+use App\Repository\DeviceResource\DeviceResourceRepository;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use phpseclib4\Net\SSH2;
@@ -24,10 +24,10 @@ class DeviceService
     public function __construct(
         private readonly SshConnection          $sshConnection,
         private readonly AptUpgradeParser       $aptUpgradeParser,
-        private readonly RessourceUsageParser   $ressourceUsageParser,
+        private readonly ResourceUsageParser    $resourceUsageParser,
         private readonly DeviceRepository       $deviceRepository,
         private readonly EntityManagerInterface $entityManager,
-        private readonly RessourceRepository    $ressourceRepository
+        private readonly DeviceResourceRepository     $deviceResourceRepository
     )
     {
     }
@@ -63,7 +63,7 @@ class DeviceService
         return false;
     }
 
-    public function syncDeviceRessourceUsage(OutputInterface $output, ?string $deviceName = null): bool
+    public function syncDeviceResourceUsage(OutputInterface $output, ?string $deviceName = null): bool
     {
         $devices = $this->getDevices($deviceName);
 
@@ -75,12 +75,12 @@ class DeviceService
             return false;
         }
 
-        $failed = $this->refreshDeviceRessource($output, $devices);
+        $failed = $this->refreshDeviceResource($output, $devices);
         if ($failed === 0) {
 
             return true;
         }
-        $output->writeln("For " . $failed . " devices failed to get ressource infos.");
+        $output->writeln("For " . $failed . " devices failed to get resource infos.");
         return false;
     }
 
@@ -89,17 +89,17 @@ class DeviceService
      * @param array<Device> $devices
      * @return int
      */
-    public function refreshDeviceRessource(OutputInterface $output, array $devices): int
+    public function refreshDeviceResource(OutputInterface $output, array $devices): int
     {
         $failed = 0;
         foreach ($devices as $device) {
-            $ressource = $this->getDeviceRessourceUsage($output, $device);
-            if (!$ressource) {
+            $resource = $this->getDeviceResourceUsage($output, $device);
+            if (!$resource) {
                 $failed++;
                 continue;
             };
 
-            $this->writeResources($device, $ressource);
+            $this->writeResources($device, $resource);
 
         }
         return $failed;
@@ -156,7 +156,7 @@ class DeviceService
         }
     }
 
-    private function getDeviceRessourceUsage(OutputInterface $output, Device $device): RessourceDto|false
+    private function getDeviceResourceUsage(OutputInterface $output, Device $device): ResourceDto|false
     {
         $host = $device->getHost();
         $port = $device->getPort();
@@ -164,10 +164,10 @@ class DeviceService
 
         $output->writeln("Connecting to host: " . $host . " with User: " . $user);
         $ssh = null;
-        $ressource = null;
+        $resource = null;
         try {
             $ssh = $this->sshConnection->connection($host, $user, $port);
-            $ressource = $this->ressourceUsageParser->parseRessourceList($ssh->exec(
+            $resource = $this->resourceUsageParser->parseResourceList($ssh->exec(
                 "cat /proc/meminfo; echo '====='; "                               // RAM + Swap in kB, danach Trenner
                 . "df -P -B1 /; echo '====='; "                                             // Root-Dateisystem in Byte (-B1), POSIX-Format (-P), danach Trenner
                 . "date +%s%N; grep usage_usec /sys/fs/cgroup/cpu.stat; sleep 1; "          // Zeit 1 (ns) + CPU-Zähler 1 (µs seit Start), 1 s warten
@@ -182,7 +182,7 @@ class DeviceService
         } finally {
             $this->closeConnection($ssh, $output, $host);
 
-            return $ressource ?? false;
+            return $resource ?? false;
         }
     }
 
@@ -219,36 +219,36 @@ class DeviceService
         $this->entityManager->flush();
     }
 
-    private function writeResources(Device $device, RessourceDto $ressource): void
+    private function writeResources(Device $device, ResourceDto $resource): void
     {
         $deviceId = $device->getId();
 
         assert($deviceId !== null);
 
-        /** @var Ressource $entity */
-        $entity = $this->ressourceRepository->findOneBySpecification(new RessourceByDeviceIdSpecification($deviceId)) ?? new Ressource($device);
+        /** @var DeviceResource $entity */
+        $entity = $this->deviceResourceRepository->findOneBySpecification(new DeviceResourceByDeviceIdSpecification($deviceId)) ?? new DeviceResource($device);
 
-        $entity->setUptimeSeconds($ressource->uptimeSeconds);
+        $entity->setUptimeSeconds($resource->uptimeSeconds);
 
-        $entity->setOsName($ressource->osRelease->name);
-        $entity->setOsPrettyName($ressource->osRelease->prettyName);
-        $entity->setOsVersion($ressource->osRelease->version);
-        $entity->setOsVersionCodenName($ressource->osRelease->versionCodeName);
+        $entity->setOsName($resource->osRelease->name);
+        $entity->setOsPrettyName($resource->osRelease->prettyName);
+        $entity->setOsVersion($resource->osRelease->version);
+        $entity->setOsVersionCodenName($resource->osRelease->versionCodeName);
 
-        $entity->setCores($ressource->cpuUsage->cores);
-        $entity->setCpuUsagePercent($ressource->cpuUsage->getUsagePercent());
+        $entity->setCores($resource->cpuUsage->cores);
+        $entity->setCpuUsagePercent($resource->cpuUsage->getUsagePercent());
 
-        $entity->setDiskAvailable($ressource->diskUsage->available);
-        $entity->setDiskCapacity($ressource->diskUsage->capacity);
-        $entity->setDiskUsed($ressource->diskUsage->used);
-        $entity->setFilesystem($ressource->diskUsage->filesystem);
-        $entity->setMountedOn($ressource->diskUsage->mountedOn);
-        $entity->setOneBlocks($ressource->diskUsage->oneBlocks);
+        $entity->setDiskAvailable($resource->diskUsage->available);
+        $entity->setDiskCapacity($resource->diskUsage->capacity);
+        $entity->setDiskUsed($resource->diskUsage->used);
+        $entity->setFilesystem($resource->diskUsage->filesystem);
+        $entity->setMountedOn($resource->diskUsage->mountedOn);
+        $entity->setOneBlocks($resource->diskUsage->oneBlocks);
 
-        $entity->setSwapTotal($ressource->memory->swapTotal);
-        $entity->setSwapFree($ressource->memory->swapFree);
-        $entity->setMemAvailable($ressource->memory->memAvailable);
-        $entity->setMemTotal($ressource->memory->memTotal);
+        $entity->setSwapTotal($resource->memory->swapTotal);
+        $entity->setSwapFree($resource->memory->swapFree);
+        $entity->setMemAvailable($resource->memory->memAvailable);
+        $entity->setMemTotal($resource->memory->memTotal);
 
         $this->entityManager->persist($entity);
         $this->entityManager->flush();

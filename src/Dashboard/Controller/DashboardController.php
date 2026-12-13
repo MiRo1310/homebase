@@ -7,6 +7,10 @@ namespace App\Dashboard\Controller;
 use App\Device\Table\DeviceResourcesTable;
 use App\Entity\Device;
 use App\Repository\Device\DeviceRepository;
+use App\Repository\Device\DeviceUpdateRepository;
+use App\Repository\DeviceResource\DeviceResourceRepository;
+use App\ScheduledJob\Enum\ScheduledCommandType;
+use App\ScheduledJob\Service\ScheduledJobService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -14,7 +18,10 @@ use Symfony\Component\Routing\Attribute\Route;
 class DashboardController extends AbstractController
 {
     public function __construct(
-        private DeviceRepository $deviceRepository
+        private readonly DeviceRepository         $deviceRepository,
+        private readonly DeviceUpdateRepository   $deviceUpdateRepository,
+        private readonly ScheduledJobService      $scheduledJobService,
+        private readonly DeviceResourceRepository $deviceResourceRepository,
     )
     {
     }
@@ -25,6 +32,15 @@ class DashboardController extends AbstractController
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
 
-        return $this->render('dashboard/dashboard.html.twig', ["devicesTable" => new DeviceResourcesTable($devices)]);
+        return $this->render('dashboard/dashboard.html.twig', [
+            "devicesTable" => new DeviceResourcesTable($devices),
+            "scheduledJob" => $this->scheduledJobService->getScheduledJobByName(ScheduledCommandType::DeviceSyncResource),
+            "avgCpu" => $this->deviceResourceRepository->cpuAverage(),
+            "deviceCount" => $this->deviceRepository->count(),
+            "updateCount" => $this->deviceUpdateRepository->getUpdates()["total"],
+            "securityCount" => $this->deviceUpdateRepository->getUpdates()["security"]
+        ]);
     }
+
+
 }

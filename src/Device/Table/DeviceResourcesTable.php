@@ -23,15 +23,15 @@ class DeviceResourcesTable extends Table
             new TextColumn("Name", fn(Device $d) => $d->getName()),
             new TextColumn("Host", fn(Device $d) => $d->getHost()),
             new TextColumn("Port", fn(Device $d) => $d->getPort()),
-            new TextColumn("Kerne", fn(Device $d) => $d->getRessource()?->getCores()),
-            new UsageBarColumn("Cpu Usage", fn(Device $d) => ["total" => 100, "current" => ($d->getRessource()?->getCpuUsagePercent() ?? 0) * 100]),
-            new UsageBarColumn("RAM Usage", fn(Device $d) => ["total" => $d->getRessource()?->getMemTotal(), "current" => $d->getRessource()?->getMemUsed()]),
-            new UsageBarColumn("Swap Usage", fn(Device $d) => ["total" => $d->getRessource()?->getSwapTotal(), "current" => $d->getRessource()?->getSwapUsed()]),
-            new UsageBarColumn("Disk Usage", fn(Device $d) => ["total" => $d->getRessource()?->getDiskUsed() + $d->getRessource()?->getDiskAvailable(), "current" => $d->getRessource()?->getDiskUsed()]),
+            new TextColumn("Kerne", fn(Device $d) => $d->getResource()?->getCores()),
+            new UsageBarColumn("Cpu Usage", fn(Device $d) => ["total" => 100, "current" => ($d->getResource()?->getCpuUsagePercent() ?? 0) * 100]),
+            new UsageBarColumn("RAM Usage", fn(Device $d) => ["total" => $d->getResource()?->getMemTotal(), "current" => $d->getResource()?->getMemUsed()]),
+            new UsageBarColumn("Swap Usage", fn(Device $d) => ["total" => $d->getResource()?->getSwapTotal(), "current" => $d->getResource()?->getSwapUsed()]),
+            new UsageBarColumn("Disk Usage", fn(Device $d) => ["total" => $d->getResource()?->getDiskUsed() + $d->getResource()?->getDiskAvailable(), "current" => $d->getResource()?->getDiskUsed()]),
 
             new TextColumn("Updates", fn(Device $d) => $d->getUpdates()->count()),
 
-            new TextColumn("Aktualisiert um", fn(Device $d) => $d->getRessource()?->getUpdatedAt()),
+            new TextColumn("Aktualisiert um", fn(Device $d) => $d->getResource()?->getUpdatedAt()),
         ];
     }
 

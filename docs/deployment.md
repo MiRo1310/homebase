@@ -506,7 +506,7 @@ docker compose exec app php bin/console debug:scheduler
 ```
 
 - Test: `http://192.168.1.8:8090` zeigt das Dashboard mit den Live-Daten
-- Test: nach spätestens 20 Minuten hat sich `updated_at` in `ressource` geändert (Worker läuft)
+- Test: nach spätestens 20 Minuten hat sich `updated_at` in `device_resource` geändert (Worker läuft)
 - Test: nach einem Neustart des Docker-LXC laufen beide Container wieder von selbst
 
 **Nur EIN Worker:** Läuft lokal gleichzeitig `make worker-up`, arbeiten zwei Worker mit denselben Geräten (doppelte
@@ -538,7 +538,7 @@ und neu angelegt, sieht der laufende Container noch die alte. Wird nur der Inhal
 | Was | Befehl |
 |---|---|
 | Zeitplan prüfen (Zeiten mit `+0100`) | `docker compose exec app php bin/console debug:scheduler` |
-| Sync von Hand | `docker compose exec app php bin/console app:device:sync-ressource` |
+| Sync von Hand | `docker compose exec app php bin/console app:device:sync-resource` |
 | Paketlisten von Hand | `docker compose exec app php bin/console app:device:refresh-package-lists` |
 | Updates von Hand | `docker compose exec app php bin/console app:device:sync-updates` |
 | Migrationen | `docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction` |

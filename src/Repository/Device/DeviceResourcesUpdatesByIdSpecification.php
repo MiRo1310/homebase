@@ -6,7 +6,7 @@ use App\Interface\Specification;
 use Doctrine\ORM\QueryBuilder;
 
 
-class DeviceRessourcesUpdatesByIdSpecification implements Specification
+class DeviceResourcesUpdatesByIdSpecification implements Specification
 {
     public function __construct(private readonly string $id)
     {
@@ -21,7 +21,7 @@ class DeviceRessourcesUpdatesByIdSpecification implements Specification
     {
         return $qb
             ->leftJoin("d.updates", "u")
-            ->leftJoin("d.ressource", "r")
+            ->leftJoin("d.resource", "r")
             ->addSelect("u", "r")
             ->andWhere("{$this->getAlias()}.id = :id")
             ->setParameter('id', $this->id);

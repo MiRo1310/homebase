@@ -11,7 +11,7 @@ use App\Device\Table\DeviceResourcesTable;
 use App\Device\Table\DevicesTable;
 use App\Entity\Device;
 use App\Repository\Device\DeviceRepository;
-use App\Repository\Device\DeviceRessourcesUpdatesByIdSpecification;
+use App\Repository\Device\DeviceResourcesUpdatesByIdSpecification;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
@@ -50,13 +50,13 @@ class DeviceController extends AbstractController
         return $this->render('device/devices.html.twig', ["devicesTable" => new DevicesTable($devices)]);
     }
 
-    #[Route('/device-ressourcen', name: 'device_ressourcen')]
-    public function deviceRessource(): Response
+    #[Route('/device-resources', name: 'device_resources')]
+    public function deviceResources(): Response
     {
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
 
-        return $this->render('device/deviceRessources.html.twig', ["devicesTable" => new DeviceResourcesTable($devices)]);
+        return $this->render('device/deviceResources.html.twig', ["devicesTable" => new DeviceResourcesTable($devices)]);
     }
 
     #[Route('/device/new', name: 'device_new', methods: ["GET", "POST"])]
@@ -124,7 +124,7 @@ class DeviceController extends AbstractController
     #[Route('/device/details/{id}', name: 'device_details', methods: ["GET"])]
     public function deviceDetails(Request $request, string $id): Response
     {
-        $device = $this->deviceRepository->findOneBySpecification(new DeviceRessourcesUpdatesByIdSpecification($id));
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceResourcesUpdatesByIdSpecification($id));
         if ($device === null) {
             $this->addFlash('error', 'Gerät wurde nicht gefunden.');
 
@@ -144,7 +144,7 @@ class DeviceController extends AbstractController
             return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
         }
 
-        $device = $this->deviceRepository->findOneBySpecification(new DeviceRessourcesUpdatesByIdSpecification($id));
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceResourcesUpdatesByIdSpecification($id));
         if ($device === null) {
             $this->addFlash('error', 'Gerät wurde nicht gefunden.');
 
@@ -152,7 +152,7 @@ class DeviceController extends AbstractController
         }
 
         $this->deviceService->refreshPackageListsForDevice(new BufferedOutput(), $device);
-        $this->deviceService->refreshDeviceRessource(new BufferedOutput(), [$device]);
+        $this->deviceService->refreshDeviceResource(new BufferedOutput(), [$device]);
         $this->addFlash("success", "Daten wurden erfolgreich aktualisiert");
         return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
     }

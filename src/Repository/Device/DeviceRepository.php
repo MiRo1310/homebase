@@ -17,4 +17,6 @@ class DeviceRepository extends SpecificationRepository
     {
         parent::__construct($registry, Device::class);
     }
+
+
 }

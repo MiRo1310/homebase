@@ -151,7 +151,7 @@ unberührt). `Dockerfile` (Targets `dev`/`prod`), `compose.yaml`, `Makefile` und
 - [x] Ordner `/opt/phpbackend` mit `compose.yaml` (= `compose.prod.yaml`), `.env.prod.local`, `updateRestart.sh`
 - [x] Eigenen SSH-Schlüssel in `/opt/phpbackend` erzeugt, `ssh_key.pub` auf beiden Geräten in `authorized_keys`
 - [x] `docker login ghcr.io -u miro1310`, erster Start, Dashboard unter `http://192.168.1.8:8090` erreichbar
-- [x] `debug:scheduler` zeigt Europe/Berlin, `sync-ressource` läuft für beide Geräte
+- [x] `debug:scheduler` zeigt Europe/Berlin, `sync-resource` läuft für beide Geräte
 - [x] Worker-Healthcheck abgeschaltet (war immer „unhealthy“)
 - [ ] Alte `docker login`-Zeile aus dem C#-`updateRestart.sh` entfernen (C#-Backend nach `csharpbackend/` umgezogen?)
 - [x] sudoers-Regel für `phpbackend` auf dem Docker-LXC (für `refresh-package-lists` um 23:00), siehe

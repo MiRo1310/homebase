@@ -3,11 +3,11 @@
 namespace App\Tests\Device\Service;
 
 use App\Device\Apt\AptUpgradeParser;
-use App\Device\Ressource\RessourceUsageParser;
+use App\Device\Resource\ResourceUsageParser;
 use App\Device\Service\DeviceService;
 use App\Entity\Device;
 use App\Repository\Device\DeviceRepository;
-use App\Repository\Ressource\RessourceRepository;
+use App\Repository\DeviceResource\DeviceResourceRepository;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManager;
 use phpseclib4\Net\SSH2;
@@ -22,7 +22,7 @@ class DeviceServiceTest extends TestCase
     private DeviceRepository&Stub $deviceRepository;
     private BufferedOutput $output;
     private DeviceService $service;
-    private RessourceRepository&Stub $ressourceRepository;
+    private DeviceResourceRepository&Stub $deviceResourceRepository;
     private EntityManager&Stub $entityManager;
 
 
@@ -30,7 +30,7 @@ class DeviceServiceTest extends TestCase
     {
         $this->sshConnection = $this->createStub(SshConnection::class);
         $this->deviceRepository = $this->createStub(DeviceRepository::class);
-        $this->ressourceRepository = $this->createStub(RessourceRepository::class);
+        $this->deviceResourceRepository = $this->createStub(DeviceResourceRepository::class);
         $this->entityManager = $this->createStub(EntityManager::class);
 
         // BufferedOutput sammelt die Ausgabe -> mit $this->output->fetch() prüfen
@@ -39,10 +39,10 @@ class DeviceServiceTest extends TestCase
         $this->service = new DeviceService(
             $this->sshConnection,
             new AptUpgradeParser(),
-            new RessourceUsageParser(),
+            new ResourceUsageParser(),
             $this->deviceRepository,
             $this->entityManager,
-            $this->ressourceRepository
+            $this->deviceResourceRepository
         );
     }
 

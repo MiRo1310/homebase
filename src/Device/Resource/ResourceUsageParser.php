@@ -1,23 +1,23 @@
 <?php
 
-namespace App\Device\Ressource;
+namespace App\Device\Resource;
 
 use App\Device\Dto\CpuUsage;
 use App\Device\Dto\DiskUsage;
 use App\Device\Dto\MemoryUsage;
 use App\Device\Dto\OsRelease;
-use App\Device\Dto\RessourceDto;
+use App\Device\Dto\ResourceDto;
 
-class RessourceUsageParser
+class ResourceUsageParser
 {
     private const array MEMORY = ["MemTotal", "MemAvailable", "SwapTotal", "SwapFree"];
 
 
-    public function parseRessourceList(string $ressourceList): RessourceDto
+    public function parseResourceList(string $resourceList): ResourceDto
     {
-        $sections = explode("=====\n", $ressourceList);
+        $sections = explode("=====\n", $resourceList);
 
-        return new RessourceDto(
+        return new ResourceDto(
             memory: $this->parseMemUsage(explode("\n", $sections[0])),
             diskUsage: $this->parseDiskUsage(explode("\n", $sections[1])),
             cpuUsage: $this->parseCpuUsage(explode("\n", $sections[2])),
@@ -136,13 +136,13 @@ class RessourceUsageParser
 
     /**
      * @param array<string> $list
-     * @param string $ressource
+     * @param string $resource
      * @return int|null
      */
-    private function filterIntFromRow(array $list, string $ressource): int|null
+    private function filterIntFromRow(array $list, string $resource): int|null
     {
-        $filteredRow = array_find($list, function (string $row) use ($ressource) {
-            return str_starts_with($row, $ressource);
+        $filteredRow = array_find($list, function (string $row) use ($resource) {
+            return str_starts_with($row, $resource);
         });
 
         if ($filteredRow === null) {

@@ -1,0 +1,14 @@
+{% set colors ={
+    neutral: 'bg-neutral-600 text-neutral-300',
+    red : "bg-red-900/60 text-red-300",
+    yellow :'bg-yellow-900/60 text-yellow-300',
+    green : 'bg-green-900/60 text-green-300',
+    blue:    'bg-blue-900/60 text-blue-300',
+} %}
+
+
+<span
+    class="rounded-full px-2 py-1 {{ colors[color] ?? colors.neutral }}">
+    {% block content %}{% endblock %}
+
+    </span>

@@ -3,12 +3,13 @@
 namespace App\Device\Command;
 
 use App\Device\Service\DeviceService;
+use App\ScheduledJob\Enum\ScheduledCommandType;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand('app:device')]
+
 class DeviceCommands
 {
     public function __construct(
@@ -17,7 +18,7 @@ class DeviceCommands
     {
     }
 
-    #[AsCommand('sync-updates', description: 'Sync update info for devices')]
+    #[AsCommand(ScheduledCommandType::DeviceSyncUpdate->value, description: 'Sync update info for devices')]
     public function syncUpdateInfos(
         OutputInterface                    $output,
         #[Argument('Device name')] ?string $deviceName = null,
@@ -28,18 +29,18 @@ class DeviceCommands
         return $success ? Command::SUCCESS : Command::FAILURE;
     }
 
-    #[AsCommand('sync-ressource', description: 'Sync device status values')]
-    public function syncRessourceUsage(
+    #[AsCommand(ScheduledCommandType::DeviceSyncResource->value, description: 'Sync device status values')]
+    public function syncResourceUsage(
         OutputInterface                    $output,
         #[Argument('Device name')] ?string $deviceName = null,
     ): int
     {
-        $success = $this->deviceService->syncDeviceRessourceUsage($output, $deviceName);
+        $success = $this->deviceService->syncDeviceResourceUsage($output, $deviceName);
 
         return $success ? Command::SUCCESS : Command::FAILURE;
     }
 
-    #[AsCommand('refresh-package-lists', description: 'Refresh package lists for devices')]
+    #[AsCommand(ScheduledCommandType::DeviceRefreshPackageList->value, description: 'Refresh package lists for devices')]
     public function refreshPackageLists(
         OutputInterface                    $output,
         #[Argument('Device name')] ?string $deviceName = null,

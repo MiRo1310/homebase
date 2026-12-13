@@ -2,12 +2,12 @@
 
 namespace App\Entity;
 
-use App\Repository\ScheduledJobs\ScheduledJobsRepository;
+use App\Repository\ScheduledJobs\ScheduledJobRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity(repositoryClass: ScheduledJobsRepository::class)]
-class ScheduledJobs
+#[ORM\Entity(repositoryClass: ScheduledJobRepository::class)]
+class ScheduledJob
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

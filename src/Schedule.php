@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\ScheduledJob\Enum\ScheduledCommandType;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
@@ -23,9 +24,9 @@ class Schedule implements ScheduleProviderInterface
         return (new SymfonySchedule())
             ->stateful($this->cache) // ensure missed tasks are executed
             ->processOnlyLastMissedRun(true) // ensure only last missed task is run
-            ->add($this->schedule('0 1 * * *', 'app:device:sync-updates'))
-            ->add($this->schedule('*/20 * * * *', 'app:device:sync-ressource'))
-            ->add($this->schedule('0 23 * * *', 'app:device:refresh-package-lists'));
+            ->add($this->schedule('0 1 * * *', ScheduledCommandType::DeviceSyncUpdate->value))
+            ->add($this->schedule('*/20 * * * *', ScheduledCommandType::DeviceSyncResource->value))
+            ->add($this->schedule('0 23 * * *', ScheduledCommandType::DeviceRefreshPackageList->value));
     }
 
     private function schedule(string $expression, string $command): RecurringMessage
