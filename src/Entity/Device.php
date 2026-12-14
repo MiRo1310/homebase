@@ -154,6 +154,13 @@ class Device
         return $this->resource;
     }
 
+    /**
+     * @param \DateTimeImmutable|null $upgradeStartedAt
+     */
+    public function setUpgradeStartedAt(?\DateTimeImmutable $upgradeStartedAt): void
+    {
+        $this->upgradeStartedAt = $upgradeStartedAt;
+    }
 
     public function upgradeStarted(): void
     {

@@ -28,6 +28,7 @@ class DeviceController extends AbstractController
 {
     public const CSRF_UPDATE = 'device-update-frontend-';
     public const CSRF_UPGRADE = 'device-upgrade-';
+    public const CSRF_UPGRADE_STATUS = 'device-upgrade-status-';
     public const CSRF_TEST_CONNECTION = 'test-connection';
     public const CSRF_DELETE = 'delete-device-';
 
@@ -139,9 +140,10 @@ class DeviceController extends AbstractController
     #[Route('/device/update-device/{id}', name: 'device_update_frontend', methods: ["POST"])]
     public function deviceUpdateFrontend(Request $request, string $id): Response
     {
+        /** @var string|null $token */
         $token = $request->request->get('_token');
-        Assert::string($token);
-        if (!$this->isCsrfTokenValid(self::CSRF_UPDATE . $id, $token)) {
+
+        if (!$token || !$this->isCsrfTokenValid(self::CSRF_UPDATE . $id, $token)) {
             return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
         }
 
@@ -150,6 +152,11 @@ class DeviceController extends AbstractController
             $this->addFlash('error', 'Gerät wurde nicht gefunden.');
 
             return $this->redirectToRoute('devices');
+        }
+
+        if ($device->getUpgradeStartedAt() !== null) {
+            $this->addFlash('error', 'Upgrade läuft, bitte später erneut versuchen.');
+            return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
         }
 
         $this->deviceService->refreshPackageListsForDevice(new BufferedOutput(), $device);
@@ -177,9 +184,38 @@ class DeviceController extends AbstractController
             return $this->redirectToRoute('devices');
         }
 
+        if ($device->getUpgradeStartedAt() !== null) {
+            $this->addFlash('error', 'Upgrade läuft, bitte später erneut versuchen.');
+            return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
+        }
+
         $success = $this->deviceService->startDeviceInstall($device) === 0;
 
         $this->addFlash($success ? "success" : "error", $success ? "Upgrade Prozess wurde erfolgreich angestoßen" : "Es ist ein Fehler beim Starten des UpgradeProzess aufgetreten");
+
+        return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
+    }
+
+    #[Route('/device/refresh-update-status/{id}', name: 'device_upgrade_status', methods: ["POST"])]
+    public function deviceUpgradeStatus(Request $request, string $id): Response
+    {
+        /** @var string|null $token */
+        $token = $request->request->get('_token');
+
+        if (!$token || !$this->isCsrfTokenValid(self::CSRF_UPGRADE_STATUS . $id, $token)) {
+            return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
+        }
+
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceResourcesUpdatesByIdSpecification($id));
+        if ($device === null) {
+            $this->addFlash('error', 'Gerät wurde nicht gefunden.');
+
+            return $this->redirectToRoute('devices');
+        }
+
+        $success = $this->deviceService->checkDeviceUpdateFinished($device) === 0;
+
+        $this->addFlash($success ? "success" : "error", $success ? "Upgrade Prozess erfolgreich aktualisiert" : "Es ist ein Fehler bei der Ausführung des UpgradeProzess aufgetreten");
 
         return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
     }

@@ -6,6 +6,7 @@
 |---|---|
 | `php bin/console app:device:sync-updates` | Update-Infos aller Geräte per SSH abrufen und in `device_update` speichern |
 | `php bin/console app:device:sync-updates "<Gerätename>"` | nur ein Gerät (Name aus der Tabelle `device`) |
+| `php bin/console app:user:add <email> '<passwort>' [ROLE_USER\|ROLE_ADMIN]` | Login-Benutzer anlegen, Standard `ROLE_USER`. Live: siehe [deployment.md](deployment.md), Abschnitt B4 „Login-Benutzer anlegen“ |
 
 Verhalten: Ist ein Gerät nicht erreichbar, wird der Fehler ausgegeben, die gespeicherten Updates dieses Geräts bleiben
 unverändert, und die übrigen Geräte werden trotzdem abgearbeitet. Der Exit-Code ist dann `1` (in PowerShell:

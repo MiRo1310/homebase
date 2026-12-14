@@ -17,7 +17,6 @@ use App\Repository\DeviceResource\DeviceResourceRepository;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use phpseclib4\Net\SSH2;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Webmozart\Assert\Assert;
 
@@ -31,7 +30,7 @@ class DeviceService
         private readonly DeviceRepository         $deviceRepository,
         private readonly EntityManagerInterface   $entityManager,
         private readonly DeviceResourceRepository $deviceResourceRepository,
-        private readonly UpdateLogParser          $updateLogParser
+        private readonly UpdateLogParser          $updateLogParser,
     )
     {
     }
@@ -144,29 +143,42 @@ class DeviceService
             return 1;
         }
 
-        $device->upgradeStarted();
-        $this->entityManager->flush();
-        $connection = $this->sshConnection->connection($device->getHost(), $device->getUsername(), $device->getPort());
-        $connection->exec(AptCommand::UPGRADE_DETACHED);
-        return $connection->getExitStatus();
+        $exitStatus = 1;
+        try {
+            $connection = $this->sshConnection->connection($device->getHost(), $device->getUsername(), $device->getPort());
+            $connection->exec(AptCommand::UPGRADE_DETACHED);
+            $exitStatus = $connection->getExitStatus();
+
+            $device->upgradeStarted();
+            $this->entityManager->flush();
+
+        } catch (\Throwable $exception) {
+        } finally {
+            return $exitStatus;
+        }
     }
 
     public function checkDeviceUpdateFinished(Device $device): int|null
     {
-        $connection = $this->sshConnection->connection($device->getHost(), $device->getUsername(), $device->getPort());
-        $log = $connection->exec(AptCommand::GET_UPGRADE_LOG);
-        $status = $this->updateLogParser->getUpdateLogMessage($log);
+        try {
+            $connection = $this->sshConnection->connection($device->getHost(), $device->getUsername(), $device->getPort());
+            $log = $connection->exec(AptCommand::GET_UPGRADE_LOG);
 
-        if ($connection->getExitStatus() !== 0) {
-            return $connection->getExitStatus();
+            $status = $this->updateLogParser->getUpdateLogMessage($log);
+
+            if ($connection->getExitStatus() !== 0) {
+                return $this->resetUpgradeStarted($device, 1);
+            }
+
+            return match ($status) {
+                UpgradeStatus::Running => $this->handleRunningStatus($device),
+                UpgradeStatus::Succeeded => $this->resetUpgradeStarted($device),
+                UpgradeStatus::Failed,
+                UpgradeStatus::LogMissing => $this->resetUpgradeStarted($device, 1),
+            };
+        } catch (\Exception $e) {
+            return $this->handleRunningStatus($device);
         }
-
-        return match ($status) {
-            UpgradeStatus::Running => $this->handleRunningStatus($device),
-            UpgradeStatus::Succeeded => $this->resetUpgradeStarted($device),
-            UpgradeStatus::Failed,
-            UpgradeStatus::LogMissing => $this->resetUpgradeStarted($device, 1),
-        };
     }
 
     private function handleRunningStatus(Device $device): int
@@ -184,10 +196,18 @@ class DeviceService
 
     private function resetUpgradeStarted(Device $device, int $status = 0): int
     {
-        $this->refreshPackageListsForDevice(new BufferedOutput(), $device);
-        $device->resetUpgradeStarted();
-        $this->entityManager->flush();
-        return $status;
+        try {
+            $this->syncUpdatesForDevice($device);
+
+
+            return $status;
+        } catch (\Exception $e) {
+
+            return 1;
+        } finally {
+            $device->resetUpgradeStarted();
+            $this->entityManager->flush();
+        }
     }
 
 
@@ -213,6 +233,16 @@ class DeviceService
 
             return $packages ?? false;
         }
+    }
+
+    private function syncUpdatesForDevice(Device $device): void
+    {
+        $host = $device->getHost();
+        $port = $device->getPort();
+        $user = $device->getUsername();
+        $ssh = $this->sshConnection->connection($host, $user, $port);
+        $packages = $this->aptUpgradeParser->parseUpdateList($ssh->exec(AptCommand::SIMULATE_UPGRADE));
+        $this->writeDeviceUpdates($device, $packages);
     }
 
     private function getDeviceResourceUsage(OutputInterface $output, Device $device): ResourceDto|false

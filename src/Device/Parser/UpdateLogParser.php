@@ -14,9 +14,10 @@ class UpdateLogParser
         if (str_starts_with($log, "EXIT=0")) {
             return UpgradeStatus::Succeeded;
         }
-        if (trim($log) === "") {
-            return UpgradeStatus::Running;
+        if (str_starts_with($log, "EXIT=")) {
+            return UpgradeStatus::Failed;
         }
-        return UpgradeStatus::Failed;
+
+        return UpgradeStatus::Running;
     }
 }

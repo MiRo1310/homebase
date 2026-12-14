@@ -2,8 +2,10 @@
 
 namespace App\Tests\Helper;
 
+use App\Account\Enum\UserRole;
 use App\Entity\Device;
 use App\Entity\DeviceResource;
+use App\Entity\User;
 
 trait EntityFactoryTrait
 {
@@ -35,10 +37,12 @@ trait EntityFactoryTrait
         return $resource;
     }
 
-    public function addNewDevice(): Device
+    public function addNewDevice(?bool $upgradeStarted = false): Device
     {
         $device = new Device("Test Device" . (random_int(1, 1000000)), "123.123.123.123", "testuser", 22);
-
+        if ($upgradeStarted) {
+            $device->upgradeStarted();
+        }
         $this->persistAndFlush($device);
         return $device;
     }
@@ -60,5 +64,14 @@ trait EntityFactoryTrait
         if ($flush) {
             $entityManger->flush();
         }
+    }
+
+    public function addNewAdminUser(): User
+    {
+        $user = new User('admin@test.local');
+        $user->setRoles([UserRole::Admin->value, UserRole::User->value]);
+        $user->setHashedPassword('egal');
+        $this->persistAndFlush($user);
+        return $user;
     }
 }

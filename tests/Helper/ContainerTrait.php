@@ -35,10 +35,14 @@ trait ContainerTrait
         return $this->get(EntityManagerInterface::class);
     }
 
-    protected function client(): KernelBrowser
+    protected function client(?bool $followRedirect = false): KernelBrowser
     {
         $client = static::getContainer()->get('test.client');
         self::getClient($client);   // registrieren -> Assertions funktionieren
+
+        if ($followRedirect) {
+            $client->followRedirect();
+        }
 
         return $client;
     }

@@ -544,6 +544,34 @@ und neu angelegt, sieht der laufende Container noch die alte. Wird nur der Inhal
 | Migrationen | `docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction` |
 | Welche Werte kommen an? | `docker compose exec app printenv APP_SECRET` (bzw. andere Variable) |
 | prod-Log | `docker compose exec app tail -n 50 var/log/prod.log` |
+| Login-Benutzer anlegen | siehe unten |
+
+**Login-Benutzer anlegen**
+
+Ohne Benutzer kann sich niemand anmelden, und die Admin-Buttons (Update, Upgrade) sind nicht sichtbar. Angelegt wird
+mit dem Command `app:user:add <email> <passwort> [rolle]`, entweder direkt:
+
+```bash
+cd /opt/phpbackend
+ docker compose exec app php bin/console app:user:add <email> '<passwort>' ROLE_ADMIN
+```
+
+oder in einer Shell im Container:
+
+```bash
+cd /opt/phpbackend
+docker compose exec app bash                       # Shell im Container (Debian-Image, daher bash)
+ php bin/console app:user:add <email> '<passwort>' ROLE_ADMIN
+exit                                               # oder Strg+D
+```
+
+- Rolle weglassen → `ROLE_USER`. Für die Admin-Buttons `ROLE_ADMIN` (bekommt `ROLE_USER` automatisch dazu)
+- Passwort in **einfache** Anführungszeichen, sonst wertet die Shell `$`, `!` usw. aus
+- **Passwort landet in der Bash-History.** Deshalb ein **Leerzeichen vor** den Befehl (wie oben): bei
+  `HISTCONTROL=ignoreboth` bzw. `ignorespace` (prüfen: `echo $HISTCONTROL`) wird er nicht gespeichert. Sonst danach
+  `history` → `history -d <nummer>`. Die History im Container verschwindet erst, wenn der Container neu erstellt wird
+- Vorher prüfen, ob der Command im laufenden Release enthalten ist: `docker compose exec app php bin/console list app`
+- Später sauberer: Passwort im Command verdeckt abfragen (`SymfonyStyle::askHidden()`) statt als Argument
 
 **SSH-Schlüssel des Hosts (neu) erzeugen**
 
