@@ -11,4 +11,8 @@ enum ScheduledCommandType: string
     case RefreshReleases = 'app:refresh:releases';
 
     case ApplicationUpdate = "app:application:update";
+
+    case InstallDevicePackages = "app:device:install:packages";
+
+    case CheckInstallFinished = "app:device:install:finished";
 }

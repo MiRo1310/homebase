@@ -35,14 +35,20 @@
             </div>
         </dl>
         <div>
-            {#            {% if updateAvailable %} #}
-            <twig:admin>
-                <span {{ vue_component("ConfirmModal", {buttonAction:"Updaten", title:"Soll das Gerät wirklich geupdatet werden?" , variant:'blue', path: path('application_update', {"application": application.value})}) }}>
+            {% if updateAvailable %}
+                {% set token = constant('App\\Release\\Controller\\ReleaseController::CSFR_RELEASE') ~ application.value %}
+                <twig:admin>
+                <span {{ vue_component("ConfirmModal", {
+                    buttonAction:"Updaten",
+                    title:"Soll das Gerät wirklich geupdatet werden?" ,
+                    variant:'blue',
+                    path: path('application_update', {"application": application.value}),
+                    token:token }) }}>
                     <twig:button:icon icon="refresh-ccw">
                     </twig:button:icon>
                 </span>
-            </twig:admin>
-            {#            {% endif %} #}
+                </twig:admin>
+            {% endif %}
         </div>
     </div>
 </section>

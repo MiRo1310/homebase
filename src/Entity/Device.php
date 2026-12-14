@@ -46,6 +46,9 @@ class Device
     #[ORM\Column(length: 20)]
     private string $username;
 
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $upgradeStartedAt = null;
+
     public function __construct(string $name, string $host, string $username, int $port = 22)
     {
         $this->name = $name;
@@ -149,5 +152,24 @@ class Device
     public function getResource(): ?DeviceResource
     {
         return $this->resource;
+    }
+
+
+    public function upgradeStarted(): void
+    {
+        $this->upgradeStartedAt = new \DateTimeImmutable();
+    }
+
+    public function resetUpgradeStarted(): void
+    {
+        $this->upgradeStartedAt = null;
+    }
+
+    /**
+     * @return \DateTimeImmutable|null
+     */
+    public function getUpgradeStartedAt(): ?\DateTimeImmutable
+    {
+        return $this->upgradeStartedAt;
     }
 }

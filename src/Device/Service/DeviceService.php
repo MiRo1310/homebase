@@ -6,47 +6,51 @@ use App\Device\Apt\AptCommand;
 use App\Device\Apt\AptUpgradeParser;
 use App\Device\Dto\Packages;
 use App\Device\Dto\ResourceDto;
+use App\Device\Enum\UpgradeStatus;
+use App\Device\Parser\UpdateLogParser;
 use App\Device\Resource\ResourceUsageParser;
 use App\Entity\Device;
 use App\Entity\DeviceResource;
-use App\Repository\Device\DeviceByDeviceNameSpecification;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\DeviceResource\DeviceResourceByDeviceIdSpecification;
 use App\Repository\DeviceResource\DeviceResourceRepository;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use phpseclib4\Net\SSH2;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
+use Webmozart\Assert\Assert;
 
 
 class DeviceService
 {
     public function __construct(
-        private readonly SshConnection          $sshConnection,
-        private readonly AptUpgradeParser       $aptUpgradeParser,
-        private readonly ResourceUsageParser    $resourceUsageParser,
-        private readonly DeviceRepository       $deviceRepository,
-        private readonly EntityManagerInterface $entityManager,
-        private readonly DeviceResourceRepository     $deviceResourceRepository
+        private readonly SshConnection            $sshConnection,
+        private readonly AptUpgradeParser         $aptUpgradeParser,
+        private readonly ResourceUsageParser      $resourceUsageParser,
+        private readonly DeviceRepository         $deviceRepository,
+        private readonly EntityManagerInterface   $entityManager,
+        private readonly DeviceResourceRepository $deviceResourceRepository,
+        private readonly UpdateLogParser          $updateLogParser
     )
     {
     }
 
     public function syncDeviceUpdates(OutputInterface $output, ?string $deviceName = null): bool
     {
-        $result = $this->getDevices($deviceName);
+        $devices = $this->deviceRepository->getDevices($deviceName);
 
         $output->writeln("Updating devices...");
-        $output->writeln("Devices count: " . count($result));
+        $output->writeln("Devices count: " . count($devices));
 
-        if ($deviceName !== null && count($result) === 0) {
+        if ($deviceName !== null && count($devices) === 0) {
             $output->writeln("No devices found.");
             return false;
         }
 
         $failed = 0;
 
-        foreach ($result as $device) {
+        foreach ($devices as $device) {
             $package = $this->getDeviceUpdates($output, $device);
             if (!$package) {
                 $failed++;
@@ -56,16 +60,16 @@ class DeviceService
             $this->writeDeviceUpdates($device, $package);
         }
         if ($failed === 0) {
-
             return true;
         }
+
         $output->writeln("For " . $failed . " devices failed to get update Infos.");
         return false;
     }
 
     public function syncDeviceResourceUsage(OutputInterface $output, ?string $deviceName = null): bool
     {
-        $devices = $this->getDevices($deviceName);
+        $devices = $this->deviceRepository->getDevices($deviceName);
 
         $output->writeln("Getting device status...");
         $output->writeln("Devices count: " . count($devices));
@@ -107,7 +111,8 @@ class DeviceService
 
     public function refreshPackageLists(OutputInterface $output, ?string $deviceName = null): bool
     {
-        $devices = $this->getDevices($deviceName);
+        $devices = $this->deviceRepository->getDevices($deviceName);
+
         $output->writeln("Getting device package lists...");
         $output->writeln("Devices count: " . count($devices));
 
@@ -131,6 +136,60 @@ class DeviceService
         $output->writeln("For " . $failed . " devices failed to refresh package list.");
         return false;
     }
+
+
+    public function startDeviceInstall(Device $device): int|null
+    {
+        if ($device->getUpgradeStartedAt() !== null) {
+            return 1;
+        }
+
+        $device->upgradeStarted();
+        $this->entityManager->flush();
+        $connection = $this->sshConnection->connection($device->getHost(), $device->getUsername(), $device->getPort());
+        $connection->exec(AptCommand::UPGRADE_DETACHED);
+        return $connection->getExitStatus();
+    }
+
+    public function checkDeviceUpdateFinished(Device $device): int|null
+    {
+        $connection = $this->sshConnection->connection($device->getHost(), $device->getUsername(), $device->getPort());
+        $log = $connection->exec(AptCommand::GET_UPGRADE_LOG);
+        $status = $this->updateLogParser->getUpdateLogMessage($log);
+
+        if ($connection->getExitStatus() !== 0) {
+            return $connection->getExitStatus();
+        }
+
+        return match ($status) {
+            UpgradeStatus::Running => $this->handleRunningStatus($device),
+            UpgradeStatus::Succeeded => $this->resetUpgradeStarted($device),
+            UpgradeStatus::Failed,
+            UpgradeStatus::LogMissing => $this->resetUpgradeStarted($device, 1),
+        };
+    }
+
+    private function handleRunningStatus(Device $device): int
+    {
+        $upgradeStartedAt = $device->getUpgradeStartedAt();
+
+        Assert::notNull($upgradeStartedAt);
+
+        $deadline = $upgradeStartedAt->modify('+' . (AptCommand::UPGRADE_TIMEOUT_SECONDS + 300) . 'seconds');
+        if ($deadline < new \DateTimeImmutable()) {
+            return $this->resetUpgradeStarted($device, 1);
+        }
+        return 0;
+    }
+
+    private function resetUpgradeStarted(Device $device, int $status = 0): int
+    {
+        $this->refreshPackageListsForDevice(new BufferedOutput(), $device);
+        $device->resetUpgradeStarted();
+        $this->entityManager->flush();
+        return $status;
+    }
+
 
     private function getDeviceUpdates(OutputInterface $output, Device $device): Packages|false
     {
@@ -190,22 +249,6 @@ class DeviceService
     {
         $ssh?->disconnect();
         $output->writeln("Connection closed for host: " . $host);
-    }
-
-    /**
-     * @param string|null $deviceName
-     * @return list<Device>
-     */
-    public function getDevices(?string $deviceName): array
-    {
-        if ($deviceName) {
-            /** @var Device|null $device */
-            $device = $this->deviceRepository->findOneBySpecification(new DeviceByDeviceNameSpecification($deviceName));
-
-            return $device ? [$device] : [];
-        }
-
-        return $this->deviceRepository->findAll();
     }
 
     private function writeDeviceUpdates(Device $device, Packages $packages): void

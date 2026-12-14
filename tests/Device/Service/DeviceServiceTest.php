@@ -3,6 +3,7 @@
 namespace App\Tests\Device\Service;
 
 use App\Device\Apt\AptUpgradeParser;
+use App\Device\Parser\UpdateLogParser;
 use App\Device\Resource\ResourceUsageParser;
 use App\Device\Service\DeviceService;
 use App\Entity\Device;
@@ -25,6 +26,8 @@ class DeviceServiceTest extends TestCase
     private DeviceResourceRepository&Stub $deviceResourceRepository;
     private EntityManager&Stub $entityManager;
 
+    private UpdateLogParser $updateLogParser;
+
 
     protected function setUp(): void
     {
@@ -32,6 +35,7 @@ class DeviceServiceTest extends TestCase
         $this->deviceRepository = $this->createStub(DeviceRepository::class);
         $this->deviceResourceRepository = $this->createStub(DeviceResourceRepository::class);
         $this->entityManager = $this->createStub(EntityManager::class);
+        $this->updateLogParser = $this->createStub(UpdateLogParser::class);
 
         // BufferedOutput sammelt die Ausgabe -> mit $this->output->fetch() prüfen
         $this->output = new BufferedOutput();
@@ -42,7 +46,8 @@ class DeviceServiceTest extends TestCase
             new ResourceUsageParser(),
             $this->deviceRepository,
             $this->entityManager,
-            $this->deviceResourceRepository
+            $this->deviceResourceRepository,
+            $this->updateLogParser
         );
     }
 
@@ -57,7 +62,7 @@ class DeviceServiceTest extends TestCase
     public function test_offline_device_is_reported_and_returns_false(): void
     {
         $device = new Device("Test", "192.168.2.1", "user");
-        $this->deviceRepository->method('findAll')->willReturn([$device]);
+        $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
         $result = $this->service->syncDeviceUpdates($this->output);
 
@@ -69,7 +74,7 @@ class DeviceServiceTest extends TestCase
     {
         $device = new Device("Php Backend", "192.168.1.215", "test");
 
-        $this->deviceRepository->method('findAll')->willReturn([$device]);
+        $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
         $result = $this->service->syncDeviceUpdates($this->output);
 
@@ -91,7 +96,7 @@ class DeviceServiceTest extends TestCase
         $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
         $device2 = new Device("Php Backend2", "192.168.1.216", "michael", 22);
 
-        $this->deviceRepository->method('findAll')->willReturn([$device, $device2]);
+        $this->deviceRepository->method('getDevices')->willReturn([$device, $device2]);
 
         $result = $this->service->syncDeviceUpdates($this->output);
 
@@ -109,7 +114,7 @@ class DeviceServiceTest extends TestCase
         $ssh->method('exec')->willReturn("Inst paket-a [1.0] (1.1 Ubuntu:24.04/noble-updates [amd64])");
         $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
 
-        $this->deviceRepository->method('findAll')->willReturn([$device]);
+        $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
         $result = $this->service->syncDeviceUpdates($this->output);
 
@@ -125,7 +130,7 @@ class DeviceServiceTest extends TestCase
 
         $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
 
-        $this->deviceRepository->method('findAll')->willReturn([$device]);
+        $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
         $result = $this->service->refreshPackageLists($this->output, "Unknown device name");
 
@@ -140,7 +145,7 @@ class DeviceServiceTest extends TestCase
         $ssh->method('getExitStatus')->willReturn(0);
         $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
 
-        $this->deviceRepository->method('findOneBySpecification')->willReturn($device);
+        $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
         $result = $this->service->refreshPackageLists($this->output, $device->getName());
 
@@ -171,7 +176,7 @@ class DeviceServiceTest extends TestCase
         $ssh->method('getExitStatus')->willReturn(0);
         $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
 
-        $this->deviceRepository->method('findOneBySpecification')->willReturn($device);
+        $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
         $result = $this->service->refreshPackageLists($this->output, $device->getName());
 
@@ -195,7 +200,7 @@ class DeviceServiceTest extends TestCase
         $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
         $device2 = new Device("Php Backend2", "192.168.1.216", "michael", 22);
 
-        $this->deviceRepository->method('findAll')->willReturn([$device, $device2]);
+        $this->deviceRepository->method('getDevices')->willReturn([$device, $device2]);
 
         $result = $this->service->refreshPackageLists($this->output);
 

@@ -1,6 +1,8 @@
+{% set disabled = disabled|default(false) %}
+
 <form method="post" action="{{ path }}">
     <input type="hidden" name="_token" value="{{ csrf_token( token ) }}">
-    <twig:button type="submit">
+    <twig:button type="submit" disabled="{{ disabled }}">
         {{ block(outerBlocks.content) }}
     </twig:button>
 </form>

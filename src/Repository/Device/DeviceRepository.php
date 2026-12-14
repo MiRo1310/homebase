@@ -18,5 +18,20 @@ class DeviceRepository extends SpecificationRepository
         parent::__construct($registry, Device::class);
     }
 
+    /**
+     * @param string|null $deviceName
+     * @return list<Device>
+     */
+    public function getDevices(?string $deviceName): array
+    {
+        if ($deviceName) {
+            /** @var Device|null $device */
+            $device = $this->findOneBySpecification(new DeviceByDeviceNameSpecification($deviceName));
+
+            return $device ? [$device] : [];
+        }
+
+        return $this->findAll();
+    }
 
 }

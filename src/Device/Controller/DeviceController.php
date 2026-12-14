@@ -27,6 +27,7 @@ use Webmozart\Assert\Assert;
 class DeviceController extends AbstractController
 {
     public const CSRF_UPDATE = 'device-update-frontend-';
+    public const CSRF_UPGRADE = 'device-upgrade-';
     public const CSRF_TEST_CONNECTION = 'test-connection';
     public const CSRF_DELETE = 'delete-device-';
 
@@ -154,6 +155,32 @@ class DeviceController extends AbstractController
         $this->deviceService->refreshPackageListsForDevice(new BufferedOutput(), $device);
         $this->deviceService->refreshDeviceResource(new BufferedOutput(), [$device]);
         $this->addFlash("success", "Daten wurden erfolgreich aktualisiert");
+        return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
+    }
+
+    #[IsGranted(UserRole::Admin->value)]
+    #[Route('/device/upgrade/{id}', name: 'device_upgrade', methods: ["POST"])]
+    public function deviceUpgrade(Request $request, string $id): Response
+    {
+        $token = $request->headers->get('X-CSRF-Token');
+
+        Assert::string($token);
+
+        if (!$this->isCsrfTokenValid(self::CSRF_UPGRADE . $id, $token)) {
+            return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
+        }
+
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceResourcesUpdatesByIdSpecification($id));
+        if ($device === null) {
+            $this->addFlash('error', 'Gerät wurde nicht gefunden.');
+
+            return $this->redirectToRoute('devices');
+        }
+
+        $success = $this->deviceService->startDeviceInstall($device) === 0;
+
+        $this->addFlash($success ? "success" : "error", $success ? "Upgrade Prozess wurde erfolgreich angestoßen" : "Es ist ein Fehler beim Starten des UpgradeProzess aufgetreten");
+
         return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
     }
 

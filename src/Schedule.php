@@ -27,7 +27,8 @@ class Schedule implements ScheduleProviderInterface
             ->add($this->schedule('0 1 * * *', ScheduledCommandType::DeviceSyncUpdate->value))
             ->add($this->schedule('*/20 * * * *', ScheduledCommandType::DeviceSyncResource->value))
             ->add($this->schedule('0 23 * * *', ScheduledCommandType::DeviceRefreshPackageList->value))
-            ->add($this->schedule('0 * * * *', ScheduledCommandType::RefreshReleases->value));
+            ->add($this->schedule('0 * * * *', ScheduledCommandType::RefreshReleases->value))
+            ->add($this->schedule('*/5 * * * *', ScheduledCommandType::CheckInstallFinished->value));
     }
 
     private function schedule(string $expression, string $command): RecurringMessage
