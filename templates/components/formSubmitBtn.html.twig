@@ -1,8 +1,13 @@
 {% set disabled = disabled|default(false) %}
-
+{% set icon = icon|default(null) %}
 <form method="post" action="{{ path }}">
     <input type="hidden" name="_token" value="{{ csrf_token( token ) }}">
-    <twig:button type="submit" disabled="{{ disabled }}">
-        {{ block(outerBlocks.content) }}
-    </twig:button>
+    {% if icon is null %}
+        <twig:button type="submit" disabled="{{ disabled }}">
+            {{ block(outerBlocks.content) }}
+        </twig:button>
+    {% else %}
+        <twig:button:icon icon="{{ icon }}">
+        </twig:button:icon>
+    {% endif %}
 </form>

@@ -26,6 +26,7 @@ class DevicesTable extends Table
             new TextColumn("Benutzername", fn(Device $d) => $d->getUsername()),
             new TextColumn("Erstellt am", fn(Device $d) => $d->getCreatedAt()),
             new TextColumn("Aktualisiert am", fn(Device $d) => $d->getUpdatedAt()),
+            new TextColumn("Upgrade gestartet am", fn(Device $d) => $d->getUpgradeStartedAt()),
             new IconButtonColumn("", fn(Device $d) => $d->getId(), "pencil", "device_edit", fn(Device $d) => ["id" => $d->getId()]),
             new DeleteIconColumn(value: fn(Device $d) => $d->getId(), params: fn(Device $d) => ["id" => $d->getId()], route: "device_remove")
         ];

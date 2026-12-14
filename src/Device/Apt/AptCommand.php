@@ -29,7 +29,8 @@ final class AptCommand
     . ' -o Dpkg::Options::=--force-confold upgrade';
 
     /** Log des abgekoppelten Upgrades im Home des SSH-Users. Letzte Zeile "EXIT=<code>" = Upgrade fertig. */
-    public const string GET_UPGRADE_LOG = '~/apt-upgrade.log';
+    public const string UPGRADE_LOG = '~/apt-upgrade.log';
+    public const string GET_UPGRADE_LOG = 'tail -n 1 ' . self::UPGRADE_LOG;
 
     /**
      * Erst Paketlisten aktualisieren, dann UPGRADE, abgekoppelt von der SSH-Sitzung (läuft weiter, wenn SSH/Worker
@@ -37,15 +38,19 @@ final class AptCommand
      * eine Paketversion ersetzt hat. `&&`: Upgrade nur, wenn `update` geklappt hat.
      * Nach dem Ende schreibt `echo` den Exit-Code (von update bzw. upgrade) als letzte Zeile ins Log.
      * Die sudoers-Regeln bleiben dieselben wie bei REFRESH_PACKAGE_LISTS und UPGRADE, da nur apt-get per sudo läuft.
+     *
+     * `setsid -f` statt `setsid … &`: Mit `&` meldet die Shell sofort "fertig", phpseclib schließt die Verbindung, und
+     * der Hintergrundprozess konnte abgeräumt werden, bevor er sich gelöst und das Log angelegt hatte (per ssh von
+     * Hand ging es, aus der App nicht). Ohne `&` legt die Shell das Log noch vor der Rückkehr an, und `setsid -f`
+     * forkt selbst in eine neue Sitzung, bevor es zurückkehrt. `setsid -f` gibt es ab util-linux 2.31
+     * (Debian 10 / Ubuntu 18.04).
      */
-    public const string UPGRADE_DETACHED = 'setsid nohup sh -c \'' . self::REFRESH_PACKAGE_LISTS . ' && ' . self::UPGRADE
+    public const string UPGRADE_DETACHED = 'setsid -f nohup sh -c \'' . self::REFRESH_PACKAGE_LISTS . ' && ' . self::UPGRADE
     . '; echo "EXIT=$?"\''
-    . ' > ' . self::GET_UPGRADE_LOG . ' 2>&1 < /dev/null &';
+    . ' > ' . self::UPGRADE_LOG . ' 2>&1 < /dev/null';
 
     /** Verfügbare Updates auslesen, nur Simulation (kein root nötig). */
     public const string SIMULATE_UPGRADE = 'apt-get -s upgrade';
-
-    public const string UPDATE_LOG = "tail -n 1 ~/apt-upgrade.log";
 
     private function __construct()
     {
