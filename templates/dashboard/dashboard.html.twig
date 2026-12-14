@@ -4,11 +4,11 @@
 
 {% block body %}
     <div class="mb-6 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
-        {% set labelHomebase = constant('App\\Release\\Enum\\Application::HOMEBASE').containerName %}
-        <twig:imageVersion name="{{ labelHomebase }}" versions="{{ versions[labelHomebase] ?? null }}"/>
 
-        {% set labelCSharp = constant('App\\Release\\Enum\\Application::CSHARP').containerName %}
-        <twig:imageVersion name="{{ labelCSharp }}" versions="{{ versions[labelCSharp] ?? null }}"/>
+        <twig:imageVersion application="{{ constant('App\\Release\\Enum\\Application::HOMEBASE') }}"
+                           versions="{{ versions }}"/>
+        <twig:imageVersion application="{{ constant('App\\Release\\Enum\\Application::CSHARP') }}"
+                           versions="{{ versions }}"/>
     </div>
 
     {% set lastResourceSync = scheduledJob?.lastRunAt %}

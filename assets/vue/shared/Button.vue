@@ -4,7 +4,7 @@ import {computed} from "vue";
 // Gegenstück zur Twig-Komponente src/Twig/Components/Button.php
 // Aussehen steht in assets/styles/components/button.css – hier nur Zuordnung Prop -> Klassenname
 // Zusätzliche Klassen einfach per class="..." setzen: Vue hängt sie automatisch ans Wurzelelement an
-type Variant = "ghost" | "blue" | "red";
+export type Variant = "ghost" | "blue" | "red";
 type Size = "icon";
 
 const props = withDefaults(defineProps<{

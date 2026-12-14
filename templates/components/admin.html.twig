@@ -1,0 +1,6 @@
+{% set class= class|default %}
+{% if app.user !== null %}
+    <div {% if class %} class="{{ class }}" {% endif %}>
+        {% block content %}{% endblock %}
+    </div>
+{% endif %}

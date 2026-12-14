@@ -6,7 +6,7 @@ namespace App\Dashboard\Controller;
 
 use App\Device\Table\DeviceResourcesTable;
 use App\Entity\Device;
-use App\Release\Service\ReleaseCheckerService;
+use App\Release\Service\ReleaseService;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\Device\DeviceUpdateRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
@@ -23,7 +23,7 @@ class DashboardController extends AbstractController
         private readonly DeviceUpdateRepository   $deviceUpdateRepository,
         private readonly ScheduledJobService      $scheduledJobService,
         private readonly DeviceResourceRepository $deviceResourceRepository,
-        private readonly ReleaseCheckerService    $checkerService
+        private readonly ReleaseService           $checkerService
     )
     {
     }

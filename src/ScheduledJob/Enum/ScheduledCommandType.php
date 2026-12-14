@@ -9,4 +9,6 @@ enum ScheduledCommandType: string
     case DeviceRefreshPackageList = 'app:device:refresh-package-lists';
 
     case RefreshReleases = 'app:refresh:releases';
+
+    case ApplicationUpdate = "app:application:update";
 }
