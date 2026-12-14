@@ -1,8 +1,9 @@
-{% props name, versions = null, updateAvailable = null %}
+{% props application, versions = null, updateAvailable = null %}
 
-{% set latestVersion = versions["latest"] ?? "-" %}
+{% set name = application.containerName %}
+{% set latestVersion = versions[name]["latest"] ?? "-" %}
 {% set isDev = app.environment == 'dev' %}
-{% set installedVersion = isDev? "dev":versions["installed"] ?? "-" %}
+{% set installedVersion = isDev? "dev" :versions[name]["installed"] ?? "-" %}
 {% set updateAvailable = updateAvailable ?? (latestVersion is not null and not isDev and latestVersion != installedVersion) %}
 
 <section class="rounded-md border border-neutral-700 bg-neutral-900/40 p-4 text-white">
@@ -22,14 +23,26 @@
         {% endif %}
     </div>
 
-    <dl class="grid grid-cols-2 gap-x-8 gap-y-2">
+    <div class="flex gap-2 items-center">
+        <dl class="grid grid-cols-2 gap-x-8 gap-y-2 flex-1">
+            <div>
+                <dt class="text-xs text-neutral-400">Installiert</dt>
+                <dd class="font-mono text-lg">{{ installedVersion }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-neutral-400">Neueste</dt>
+                <dd class="font-mono text-lg {{ updateAvailable ? 'text-yellow-300' }}">{{ latestVersion }}</dd>
+            </div>
+        </dl>
         <div>
-            <dt class="text-xs text-neutral-400">Installiert</dt>
-            <dd class="font-mono text-lg">{{ installedVersion }}</dd>
+            {#            {% if updateAvailable %} #}
+            <twig:admin>
+                <span {{ vue_component("ConfirmModal", {buttonAction:"Updaten", title:"Soll das Gerät wirklich geupdatet werden?" , variant:'blue', path: path('application_update', {"application": application.value})}) }}>
+                    <twig:button:icon icon="refresh-ccw">
+                    </twig:button:icon>
+                </span>
+            </twig:admin>
+            {#            {% endif %} #}
         </div>
-        <div>
-            <dt class="text-xs text-neutral-400">Neueste</dt>
-            <dd class="font-mono text-lg {{ updateAvailable ? 'text-yellow-300' }}">{{ latestVersion }}</dd>
-        </div>
-    </dl>
+    </div>
 </section>

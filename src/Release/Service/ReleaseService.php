@@ -15,7 +15,7 @@ use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-class ReleaseCheckerService
+class ReleaseService
 {
     const DOCKER_HOST = "Docker";
 
@@ -62,8 +62,7 @@ class ReleaseCheckerService
 
     private function getInstalledDockerReleaseVersions(): string|null
     {
-        /** @var Device|null $device */
-        $device = $this->deviceRepository->findOneBySpecification(new DeviceByDeviceNameSpecification(self::DOCKER_HOST));
+        $device = $this->getDockerDevice();
         if (!$device) {
             return null;
         }
@@ -102,7 +101,7 @@ class ReleaseCheckerService
 
     private function getGithubRelease(Application $urlType): mixed
     {
-        $response = $this->httpClient->request("GET", $urlType->value, [
+        $response = $this->httpClient->request("GET", $urlType->githubUrls(), [
             "headers" => [
                 'Accept' => 'application/vnd.github+json',
                 'User-Agent' => 'homebase-release-check',
@@ -133,4 +132,31 @@ class ReleaseCheckerService
 
         return $releases;
     }
+
+    public function updateApplication(string $application): int|null
+    {
+        $app = Application::tryFrom($application);
+        if (!$app) {
+            return null;
+        }
+        $device = $this->getDockerDevice();
+        if (!$device) {
+            return null;
+        }
+
+        $connection = $this->sshConnection->connection($device->getHost(), $device->getUsername(), $device->getPort());
+        $connection->exec("sudo -n /opt/update-app " . $app->value);
+        return $connection->getExitStatus();
+    }
+
+    /**
+     * @return Device|null
+     */
+    public function getDockerDevice(): ?Device
+    {
+        /** @var Device|null $device */
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceByDeviceNameSpecification(self::DOCKER_HOST));
+        return $device;
+    }
+
 }
