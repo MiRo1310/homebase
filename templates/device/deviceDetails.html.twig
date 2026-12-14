@@ -28,13 +28,28 @@
                 <twig:button variant="blue" link="{{ path('device_edit', {id: device.id}) }}">Bearbeiten</twig:button>
             </div>
         </div>
-        <twig:admin class="mb-4">
+        <twig:admin class="mb-4 flex gap-4 justify-between items-center">
             <twig:formSubmitBtn
                 token="{{ constant('App\\Device\\Controller\\DeviceController::CSRF_UPDATE') ~ device.id }}"
                 path="{{ path('device_update_frontend', {id: device.id}) }}"
+                disabled="{{ device.upgradeStartedAt is not null }}"
             >
-                Aktualisieren
+                Pakete aktualisieren
             </twig:formSubmitBtn>
+
+            <span {{ vue_component("ConfirmModal", {
+                buttonAction:"Upgrade starten",
+                title:"Soll das Upgrade wirklich gestartet werden?" ,
+                variant:'blue',
+                path: path('device_upgrade', {"id": device.id}),
+                token:  csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_UPGRADE') ~ device.id)
+            }) }}>
+                    <twig:button disabled="{{ device.upgradeStartedAt is not null }}">
+                            Upgrade
+                    </twig:button>
+                </span>
+
+
         </twig:admin>
 
         {# Verbindungsdaten #}

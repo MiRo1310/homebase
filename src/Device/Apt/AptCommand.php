@@ -28,8 +28,24 @@ final class AptCommand
     . ' sudo -n apt-get -o DPkg::Lock::Timeout=60 -y -o Dpkg::Options::=--force-confdef'
     . ' -o Dpkg::Options::=--force-confold upgrade';
 
+    /** Log des abgekoppelten Upgrades im Home des SSH-Users. Letzte Zeile "EXIT=<code>" = Upgrade fertig. */
+    public const string GET_UPGRADE_LOG = '~/apt-upgrade.log';
+
+    /**
+     * Erst Paketlisten aktualisieren, dann UPGRADE, abgekoppelt von der SSH-Sitzung (läuft weiter, wenn SSH/Worker
+     * abbricht), und sofort zurückkehren. Ohne frisches `update` scheitert das Upgrade mit 404, sobald Ubuntu/Debian
+     * eine Paketversion ersetzt hat. `&&`: Upgrade nur, wenn `update` geklappt hat.
+     * Nach dem Ende schreibt `echo` den Exit-Code (von update bzw. upgrade) als letzte Zeile ins Log.
+     * Die sudoers-Regeln bleiben dieselben wie bei REFRESH_PACKAGE_LISTS und UPGRADE, da nur apt-get per sudo läuft.
+     */
+    public const string UPGRADE_DETACHED = 'setsid nohup sh -c \'' . self::REFRESH_PACKAGE_LISTS . ' && ' . self::UPGRADE
+    . '; echo "EXIT=$?"\''
+    . ' > ' . self::GET_UPGRADE_LOG . ' 2>&1 < /dev/null &';
+
     /** Verfügbare Updates auslesen, nur Simulation (kein root nötig). */
     public const string SIMULATE_UPGRADE = 'apt-get -s upgrade';
+
+    public const string UPDATE_LOG = "tail -n 1 ~/apt-upgrade.log";
 
     private function __construct()
     {
