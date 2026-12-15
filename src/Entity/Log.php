@@ -36,6 +36,17 @@ class Log
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Device $device = null;
 
+    public function __construct(
+        LevelType   $level,
+        ChannelType $cannel,
+        string      $message
+    )
+    {
+        $this->setLevel($level);
+        $this->setChannel($cannel);
+        $this->setMessage($message);
+    }
+
     /**
      * @return int|null
      */
