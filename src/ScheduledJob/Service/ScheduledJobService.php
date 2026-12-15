@@ -3,8 +3,8 @@
 namespace App\ScheduledJob\Service;
 
 use App\Entity\ScheduledJob;
-use App\Repository\ScheduledJobs\ScheduledJobRepository;
-use App\Repository\ScheduledJobs\ScheduleJobByNameSpecification;
+use App\Repository\ScheduledJob\ScheduledJobRepository;
+use App\Repository\ScheduledJob\ScheduleJobByNameSpecification;
 use App\ScheduledJob\Enum\ScheduledCommandType;
 use Doctrine\ORM\EntityManagerInterface;
 

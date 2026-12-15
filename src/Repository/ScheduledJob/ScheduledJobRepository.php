@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repository\ScheduledJobs;
+namespace App\Repository\ScheduledJob;
 
 use App\Entity\ScheduledJob;
 use App\Repository\SpecificationRepository;

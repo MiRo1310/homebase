@@ -15,4 +15,5 @@ enum ScheduledCommandType: string
     case InstallDevicePackages = "app:device:install:packages";
 
     case CheckInstallFinished = "app:device:install:finished";
+    case RemoveExpiredLogs = "app:logs:expired-remove";
 }

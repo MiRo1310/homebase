@@ -5,11 +5,12 @@ namespace App\Entity;
 
 use App\Enum\ChannelType;
 use App\Enum\LevelType;
+use App\Repository\Log\LogRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\Entity;
 
-#[Entity]
+#[Entity(repositoryClass: LogRepository::class)]
 class Log
 {
     use Timestampable;

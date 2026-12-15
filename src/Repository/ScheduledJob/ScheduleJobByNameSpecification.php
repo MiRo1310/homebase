@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repository\ScheduledJobs;
+namespace App\Repository\ScheduledJob;
 
 use App\Interface\Specification;
 use Doctrine\ORM\QueryBuilder;
