@@ -6,10 +6,12 @@ namespace App\Dashboard\Controller;
 
 use App\Device\Table\DeviceResourcesTable;
 use App\Entity\Device;
+use App\Enum\LevelType;
 use App\Release\Service\ReleaseService;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\Device\DeviceUpdateRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
+use App\Repository\Log\LogRepository;
 use App\Repository\ScheduledJob\ScheduledJobRepository;
 use App\ScheduledJob\Enum\ScheduledCommandType;
 use App\ScheduledJob\Service\ScheduledJobService;
@@ -25,7 +27,8 @@ class DashboardController extends AbstractController
         private readonly ScheduledJobService      $scheduledJobService,
         private readonly DeviceResourceRepository $deviceResourceRepository,
         private readonly ReleaseService           $checkerService,
-        private readonly ScheduledJobRepository   $scheduledJobRepository
+        private readonly ScheduledJobRepository   $scheduledJobRepository,
+        private readonly LogRepository            $logRepository
     )
     {
     }
@@ -46,7 +49,11 @@ class DashboardController extends AbstractController
             "deviceCount" => $this->deviceRepository->count(),
             "updateCount" => $this->deviceUpdateRepository->getUpdates()["total"],
             "securityCount" => $this->deviceUpdateRepository->getUpdates()["security"],
-            "versions" => $this->checkerService->getReleaseInfos()
+            "versions" => $this->checkerService->getReleaseInfos(),
+            "logsCount" => $this->logRepository->count(),
+            "logsSucceeded" => $this->logRepository->count(["level" => LevelType::Success->value]),
+            "logsWarning" => $this->logRepository->count(["level" => LevelType::Warning->value]),
+            "logsFailed" => $this->logRepository->count(["level" => LevelType::Error->value]),
         ]);
     }
 
