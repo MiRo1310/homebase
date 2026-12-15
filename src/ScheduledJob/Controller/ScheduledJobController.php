@@ -2,7 +2,7 @@
 
 namespace App\ScheduledJob\Controller;
 
-use App\Repository\ScheduledJobs\ScheduledJobRepository;
+use App\Repository\ScheduledJob\ScheduledJobRepository;
 use App\ScheduledJob\Table\ScheduledJobsTable;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;

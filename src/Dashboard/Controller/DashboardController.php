@@ -10,7 +10,7 @@ use App\Release\Service\ReleaseService;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\Device\DeviceUpdateRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
-use App\Repository\ScheduledJobs\ScheduledJobRepository;
+use App\Repository\ScheduledJob\ScheduledJobRepository;
 use App\ScheduledJob\Enum\ScheduledCommandType;
 use App\ScheduledJob\Service\ScheduledJobService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;

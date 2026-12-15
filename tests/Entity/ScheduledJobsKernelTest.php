@@ -3,8 +3,8 @@
 namespace App\Tests\Entity;
 
 use App\Entity\ScheduledJob;
-use App\Repository\ScheduledJobs\ScheduledJobRepository;
-use App\Repository\ScheduledJobs\ScheduleJobByNameSpecification;
+use App\Repository\ScheduledJob\ScheduledJobRepository;
+use App\Repository\ScheduledJob\ScheduleJobByNameSpecification;
 use App\ScheduledJob\Service\ScheduledJobService;
 use App\Tests\Helper\KernelTestCase;
 use Doctrine\ORM\Tools\SchemaValidator;

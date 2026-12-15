@@ -2,7 +2,7 @@
 
 namespace App\Entity;
 
-use App\Repository\ScheduledJobs\ScheduledJobRepository;
+use App\Repository\ScheduledJob\ScheduledJobRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
