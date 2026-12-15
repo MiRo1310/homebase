@@ -16,7 +16,6 @@ use App\Repository\Device\DeviceResourcesUpdatesByIdSpecification;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -152,8 +151,8 @@ class DeviceController extends AppController
             return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
         }
 
-        $this->deviceService->refreshPackageListsForDevice(new BufferedOutput(), $device);
-        $this->deviceService->refreshDeviceResource(new BufferedOutput(), [$device]);
+        $this->deviceService->refreshPackageListsForDevice($device);
+        $this->deviceService->syncDeviceResourceUsage($device);
         $this->addFlash("success", "Daten wurden erfolgreich aktualisiert");
         return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
     }
