@@ -36,7 +36,7 @@
         </dl>
         <div>
             {% if updateAvailable %}
-                {% set token = constant('App\\Release\\Controller\\ReleaseController::CSFR_RELEASE') ~ application.value %}
+                {% set token = csrf_token(constant('App\\Release\\Controller\\ReleaseController::CSFR_RELEASE') ~ application.value) %}
                 <twig:admin>
                 <span {{ vue_component("ConfirmModal", {
                     buttonAction:"Updaten",

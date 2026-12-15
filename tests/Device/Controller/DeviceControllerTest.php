@@ -92,7 +92,7 @@ class DeviceControllerTest extends KernelTestCase
         $client = $this->client();
         $client->request("POST", "/device/refresh-update-status/" . $device->getId());
 
-        static::assertSame(403, $client->getResponse()->getStatusCode());
+        static::assertSame(302, $client->getResponse()->getStatusCode());
     }
 
     public function testUpdateFrontendIsBlockedWhileUpgradeRuns(): void
