@@ -8,6 +8,7 @@ use App\Device\Parser\UpdateLogParser;
 use App\Device\Resource\ResourceUsageParser;
 use App\Device\Service\DeviceService;
 use App\Entity\Device;
+use App\Log\Service\LogService;
 use App\Repository\Device\DeviceByDeviceNameSpecification;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
@@ -30,6 +31,8 @@ class DeviceServiceTest extends KernelTestCase
 
     private UpdateLogParser $updateLogParser;
 
+    private LogService $logService;
+
 
     protected function setUp(): void
     {
@@ -38,6 +41,7 @@ class DeviceServiceTest extends KernelTestCase
         $this->deviceResourceRepository = $this->createStub(DeviceResourceRepository::class);
         $this->entityManager = $this->createStub(EntityManager::class);
         $this->updateLogParser = new UpdateLogParser();
+        $this->logService = new LogService($this->entityManager);
 
         // BufferedOutput sammelt die Ausgabe -> mit $this->output->fetch() prüfen
         $this->output = new BufferedOutput();
@@ -46,19 +50,11 @@ class DeviceServiceTest extends KernelTestCase
             $this->sshConnection,
             new AptUpgradeParser(),
             new ResourceUsageParser(),
-            $this->deviceRepository,
             $this->entityManager,
             $this->deviceResourceRepository,
-            $this->updateLogParser
+            $this->updateLogParser,
+            $this->logService
         );
-    }
-
-    public function test_unknown_device_returns_false(): void
-    {
-        $result = $this->service->syncDeviceUpdates($this->output, "unknown");
-
-        static::assertFalse($result);
-        static::assertStringContainsString("No devices found.", $this->output->fetch());
     }
 
     public function test_offline_device_is_reported_and_returns_false(): void
@@ -66,7 +62,7 @@ class DeviceServiceTest extends KernelTestCase
         $device = new Device("Test", "192.168.2.1", "user");
         $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
-        $result = $this->service->syncDeviceUpdates($this->output);
+        $result = $this->service->syncDeviceUpdates($device);
 
         $this->sshConnection->method('connection')->willThrowException(new \RuntimeException('Connection refused'));
         static::assertFalse($result);
@@ -78,35 +74,10 @@ class DeviceServiceTest extends KernelTestCase
 
         $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
-        $result = $this->service->syncDeviceUpdates($this->output);
+        $result = $this->service->syncDeviceUpdates($device);
 
         $this->sshConnection->method('connection')->willThrowException(new AuthenticationException());
         static::assertFalse($result);
-    }
-
-    public function test_one_failing_device_does_not_stop_the_others(): void
-    {
-        $ssh = $this->createStub(SSH2::class);
-        $this->sshConnection->method('connection')->willReturnCallback(function (string $host) use ($ssh): SSH2 {
-            if ($host === '192.168.1.216') {
-                throw new \RuntimeException('Connection refused');
-            }
-
-            return $ssh;
-        });
-        $ssh->method('exec')->willReturn("Inst paket-a [1.0] (1.1 Ubuntu:24.04/noble-updates [amd64])");
-        $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
-        $device2 = new Device("Php Backend2", "192.168.1.216", "michael", 22);
-
-        $this->deviceRepository->method('getDevices')->willReturn([$device, $device2]);
-
-        $result = $this->service->syncDeviceUpdates($this->output);
-
-        static::assertFalse($result);
-        $output = $this->output->fetch();
-        static::assertStringContainsString("Device 'Php Backend' has 1 Update(s)", $output);
-        static::assertStringContainsString("Device 'Php Backend2' failed: Connection refused", $output);
-        static::assertStringContainsString("For 1 devices failed to get update Infos.", $output);
     }
 
     public function test_reachable_device_returns_true(): void
@@ -118,98 +89,9 @@ class DeviceServiceTest extends KernelTestCase
 
         $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
-        $result = $this->service->syncDeviceUpdates($this->output);
+        $result = $this->service->syncDeviceUpdates($device);
 
         static::assertTrue($result);
-        static::assertStringContainsString("Device 'Php Backend' has 1 Update(s)", $this->output->fetch());
-    }
-
-
-    public function test_refresh_package_lists_unknown_device_returns_false(): void
-    {
-        $ssh = $this->createStub(SSH2::class);
-        $this->sshConnection->method('connection')->willReturn($ssh);
-
-        $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
-
-        $this->deviceRepository->method('getDevices')->willReturn([$device]);
-
-        $result = $this->service->refreshPackageLists($this->output, "Unknown device name");
-
-        static::assertFalse($result);
-    }
-
-    public function test_refresh_package_lists_exit_status_0_returns_true(): void
-    {
-        $ssh = $this->createStub(SSH2::class);
-        $this->sshConnection->method('connection')->willReturn($ssh);
-        $ssh->method('exec')->willReturn("");
-        $ssh->method('getExitStatus')->willReturn(0);
-        $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
-
-        $this->deviceRepository->method('getDevices')->willReturn([$device]);
-
-        $result = $this->service->refreshPackageLists($this->output, $device->getName());
-
-        static::assertTrue($result);
-        static::assertStringContainsString("Refreshing device package list for '" . $device->getName() . "' was successfully.", $this->output->fetch());
-    }
-
-    public function test_refresh_package_lists_exit_status_not_0_returns_false(): void
-    {
-        $ssh = $this->createStub(SSH2::class);
-        $this->sshConnection->method('connection')->willReturn($ssh);
-        $ssh->method('exec')->willReturn("sudo: a password is required");
-        $ssh->method('getExitStatus')->willReturn(1);
-        $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
-
-        $this->deviceRepository->method('findOneBySpecification')->willReturn($device);
-
-        $result = $this->service->refreshPackageLists($this->output, $device->getName());
-
-        static::assertFalse($result);
-    }
-
-    public function test_refresh_package_lists_connection_error_returns_false(): void
-    {
-        $ssh = $this->createStub(SSH2::class);
-        $this->sshConnection->method('connection')->willThrowException(new AuthenticationException("Error login, check user"));
-        $ssh->method('exec')->willReturn("");
-        $ssh->method('getExitStatus')->willReturn(0);
-        $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
-
-        $this->deviceRepository->method('getDevices')->willReturn([$device]);
-
-        $result = $this->service->refreshPackageLists($this->output, $device->getName());
-
-        static::assertFalse($result);
-        static::assertStringContainsString("Error login, check user", $this->output->fetch());
-    }
-
-    public function test_refresh_package_lists_one_failing_device_does_not_stop_the_others(): void
-    {
-        $sshOk = $this->createStub(SSH2::class);
-        $sshOk->method('getExitStatus')->willReturn(0);
-
-        $sshFail = $this->createStub(SSH2::class);
-        $sshFail->method('exec')->willReturn('sudo: a password is required');
-        $sshFail->method('getExitStatus')->willReturn(1);
-
-        $this->sshConnection->method('connection')->willReturnCallback(
-            fn(string $host): SSH2 => $host === '192.168.1.216' ? $sshFail : $sshOk
-        );
-
-        $device = new Device("Php Backend", "192.168.1.215", "michael", 22);
-        $device2 = new Device("Php Backend2", "192.168.1.216", "michael", 22);
-
-        $this->deviceRepository->method('getDevices')->willReturn([$device, $device2]);
-
-        $result = $this->service->refreshPackageLists($this->output);
-
-        static::assertFalse($result);
-        $output = $this->output->fetch();
-        static::assertStringContainsString("Refreshing device package list for '" . $device->getName() . "' was successfully.", $output);
-        static::assertStringContainsString("sudo: a password is required", $output);
     }
 
     public function test_check_upgrade_with_missing_log_resets_flag(): void

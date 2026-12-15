@@ -2,6 +2,7 @@
 
 namespace App\Ssh;
 
+use App\Entity\Device;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Net\SSH2;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -52,5 +53,10 @@ class SshConnection
         }
 
         return $ssh;
+    }
+
+    public function connectToDevice(Device $device): SSH2
+    {
+        return $this->connection($device->getHost(), $device->getUsername(), $device->getPort());
     }
 }

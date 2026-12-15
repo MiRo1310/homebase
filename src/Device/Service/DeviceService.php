@@ -11,13 +11,13 @@ use App\Device\Parser\UpdateLogParser;
 use App\Device\Resource\ResourceUsageParser;
 use App\Entity\Device;
 use App\Entity\DeviceResource;
-use App\Repository\Device\DeviceRepository;
+use App\Enum\ChannelType;
+use App\Enum\LevelType;
+use App\Log\Service\LogService;
 use App\Repository\DeviceResource\DeviceResourceByDeviceIdSpecification;
 use App\Repository\DeviceResource\DeviceResourceRepository;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
-use phpseclib4\Net\SSH2;
-use Symfony\Component\Console\Output\OutputInterface;
 use Webmozart\Assert\Assert;
 
 
@@ -27,113 +27,40 @@ class DeviceService
         private readonly SshConnection            $sshConnection,
         private readonly AptUpgradeParser         $aptUpgradeParser,
         private readonly ResourceUsageParser      $resourceUsageParser,
-        private readonly DeviceRepository         $deviceRepository,
         private readonly EntityManagerInterface   $entityManager,
         private readonly DeviceResourceRepository $deviceResourceRepository,
         private readonly UpdateLogParser          $updateLogParser,
+        private readonly LogService               $logService
     )
     {
     }
 
-    public function syncDeviceUpdates(OutputInterface $output, ?string $deviceName = null): bool
+    public function syncDeviceUpdates(Device $device): bool
     {
-        $devices = $this->deviceRepository->getDevices($deviceName);
-
-        $output->writeln("Updating devices...");
-        $output->writeln("Devices count: " . count($devices));
-
-        if ($deviceName !== null && count($devices) === 0) {
-            $output->writeln("No devices found.");
+        $package = $this->getDeviceUpdates($device);
+        if (!$package) {
             return false;
-        }
+        };
 
-        $failed = 0;
+        $this->writeDeviceUpdates($device, $package);
 
-        foreach ($devices as $device) {
-            $package = $this->getDeviceUpdates($output, $device);
-            if (!$package) {
-                $failed++;
-                continue;
-            };
-
-            $this->writeDeviceUpdates($device, $package);
-        }
-        if ($failed === 0) {
-            return true;
-        }
-
-        $output->writeln("For " . $failed . " devices failed to get update Infos.");
-        return false;
-    }
-
-    public function syncDeviceResourceUsage(OutputInterface $output, ?string $deviceName = null): bool
-    {
-        $devices = $this->deviceRepository->getDevices($deviceName);
-
-        $output->writeln("Getting device status...");
-        $output->writeln("Devices count: " . count($devices));
-
-        if ($deviceName !== null && count($devices) === 0) {
-            $output->writeln("No devices found.");
-            return false;
-        }
-
-        $failed = $this->refreshDeviceResource($output, $devices);
-        if ($failed === 0) {
-
-            return true;
-        }
-        $output->writeln("For " . $failed . " devices failed to get resource infos.");
-        return false;
+        return true;
     }
 
     /**
-     * @param OutputInterface $output
-     * @param array<Device> $devices
-     * @return int
+     * @param Device $device
+     * @return bool
      */
-    public function refreshDeviceResource(OutputInterface $output, array $devices): int
+    public function syncDeviceResourceUsage(Device $device): bool
     {
-        $failed = 0;
-        foreach ($devices as $device) {
-            $resource = $this->getDeviceResourceUsage($output, $device);
-            if (!$resource) {
-                $failed++;
-                continue;
-            };
-
-            $this->writeResources($device, $resource);
-
-        }
-        return $failed;
-    }
-
-    public function refreshPackageLists(OutputInterface $output, ?string $deviceName = null): bool
-    {
-        $devices = $this->deviceRepository->getDevices($deviceName);
-
-        $output->writeln("Getting device package lists...");
-        $output->writeln("Devices count: " . count($devices));
-
-        if ($deviceName !== null && count($devices) === 0) {
-            $output->writeln("No devices found.");
+        $resource = $this->getDeviceResourceUsage($device);
+        if (!$resource) {
             return false;
-        }
+        };
 
-        $failed = 0;
+        $this->writeResources($device, $resource);
 
-        foreach ($devices as $device) {
-            if (!$this->refreshPackageListsForDevice($output, $device)) {
-                $failed++;
-                continue;
-            };
-        }
-        if ($failed === 0) {
-
-            return true;
-        }
-        $output->writeln("For " . $failed . " devices failed to refresh package list.");
-        return false;
+        return true;
     }
 
 
@@ -211,25 +138,23 @@ class DeviceService
     }
 
 
-    private function getDeviceUpdates(OutputInterface $output, Device $device): Packages|false
+    private function getDeviceUpdates(Device $device): Packages|false
     {
         $host = $device->getHost();
         $port = $device->getPort();
         $user = $device->getUsername();
 
-        $output->writeln("Connecting to host: " . $host . " with User: " . $user);
         $ssh = null;
         $packages = null;
         try {
             $ssh = $this->sshConnection->connection($host, $user, $port);
 
             $packages = $this->aptUpgradeParser->parseUpdateList($ssh->exec(AptCommand::SIMULATE_UPGRADE));
-            $output->writeln("Device '" . $device->getName() . "' has " . $packages->getCount() . " Update(s)");
-            $output->writeln("Device updates are synced.");
+            $this->logService->add(LevelType::Success, ChannelType::Device, "Device: '" . $device->getName() . "' has " . $packages->getCount() . " Update(s)", $device);
         } catch (\Throwable $exception) {
-            $output->writeln("<error>Device '" . $device->getName() . "' failed: " . $exception->getMessage() . "</error>");
+            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device);
         } finally {
-            $this->closeConnection($ssh, $output, $host);
+            $ssh?->disconnect();
 
             return $packages ?? false;
         }
@@ -245,17 +170,12 @@ class DeviceService
         $this->writeDeviceUpdates($device, $packages);
     }
 
-    private function getDeviceResourceUsage(OutputInterface $output, Device $device): ResourceDto|false
+    private function getDeviceResourceUsage(Device $device): ResourceDto|false
     {
-        $host = $device->getHost();
-        $port = $device->getPort();
-        $user = $device->getUsername();
-
-        $output->writeln("Connecting to host: " . $host . " with User: " . $user);
         $ssh = null;
         $resource = null;
         try {
-            $ssh = $this->sshConnection->connection($host, $user, $port);
+            $ssh = $this->sshConnection->connectToDevice($device);
             $resource = $this->resourceUsageParser->parseResourceList($ssh->exec(
                 "cat /proc/meminfo; echo '====='; "                               // RAM + Swap in kB, danach Trenner
                 . "df -P -B1 /; echo '====='; "                                             // Root-Dateisystem in Byte (-B1), POSIX-Format (-P), danach Trenner
@@ -265,20 +185,13 @@ class DeviceService
                 . "cat /proc/uptime; echo '====='; "                                        // Uptime
                 . "cat /etc/os-release"                                                     // OS-Release
             ));
-            $output->writeln("Device resources for '" . $device->getName() . "' received successfully.");
         } catch (\Throwable $exception) {
-            $output->writeln("<error>Device '" . $device->getName() . "' failed: " . $exception->getMessage() . "</error>");
+            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device);
         } finally {
-            $this->closeConnection($ssh, $output, $host);
+            $ssh?->disconnect();
 
             return $resource ?? false;
         }
-    }
-
-    private function closeConnection(?SSH2 $ssh, OutputInterface $output, string $host): void
-    {
-        $ssh?->disconnect();
-        $output->writeln("Connection closed for host: " . $host);
     }
 
     private function writeDeviceUpdates(Device $device, Packages $packages): void
@@ -327,29 +240,23 @@ class DeviceService
         $this->entityManager->flush();
     }
 
-    public function refreshPackageListsForDevice(OutputInterface $output, Device $device): bool
+    public function refreshPackageListsForDevice(Device $device): bool
     {
-        $host = $device->getHost();
-        $port = $device->getPort();
-        $user = $device->getUsername();
-
-        $output->writeln("Connecting to host: " . $host . " with User: " . $user);
         $ssh = null;
         $succeeded = false;
         try {
-            $ssh = $this->sshConnection->connection($host, $user, $port);
+            $ssh = $this->sshConnection->connectToDevice($device);
             $ssh->setTimeout(AptCommand::REFRESH_PACKAGE_LISTS_TIMEOUT_SECONDS + 30);
             $exec = $ssh->exec(AptCommand::REFRESH_PACKAGE_LISTS);
             $succeeded = $ssh->getExitStatus() === 0;
-            if ($succeeded) {
-                $output->writeln("Refreshing device package list for '" . $device->getName() . "' was successfully.");
-            } else {
-                $output->writeln("Refreshing device package list for '" . $device->getName() . "'exits with status: " . $ssh->getExitStatus() . "***" . " Error: " . $exec);
+
+            if (!$succeeded) {
+                $this->logService->add(LevelType::Error, ChannelType::Device, "Refreshing device package list for '" . $device->getName() . "'exits with status: " . $ssh->getExitStatus() . "***" . " Error: " . $exec, $device);
             }
         } catch (\Throwable $exception) {
-            $output->writeln("<error>Device '" . $device->getName() . "' failed: " . $exception->getMessage() . "</error>");
+            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device);
         } finally {
-            $this->closeConnection($ssh, $output, $host);
+            $ssh?->disconnect();
 
             return $succeeded;
         }

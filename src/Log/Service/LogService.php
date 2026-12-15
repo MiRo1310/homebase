@@ -6,12 +6,12 @@ use App\Entity\Device;
 use App\Entity\Log;
 use App\Enum\ChannelType;
 use App\Enum\LevelType;
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 
 class LogService
 {
     public function __construct(
-        private readonly EntityManager $entityManager
+        private readonly EntityManagerInterface $entityManager
     )
     {
     }

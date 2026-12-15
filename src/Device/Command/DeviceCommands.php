@@ -4,6 +4,7 @@ namespace App\Device\Command;
 
 use App\Device\Service\DeviceService;
 use App\Entity\Device;
+use App\Repository\Device\DeviceByDeviceNameSpecification;
 use App\Repository\Device\DeviceInUpdateProcessSpecification;
 use App\Repository\Device\DeviceRepository;
 use App\ScheduledJob\Enum\ScheduledCommandType;
@@ -23,14 +24,12 @@ readonly class DeviceCommands
     }
 
     #[AsCommand(ScheduledCommandType::DeviceSyncUpdate->value, description: 'Sync update info for devices')]
-    public function syncUpdateInfos(
+    public function syncDeviceUpdates(
         OutputInterface                    $output,
         #[Argument('Device name')] ?string $deviceName = null,
     ): int
     {
-        $success = $this->deviceService->syncDeviceUpdates($output, $deviceName);
-
-        return $success ? Command::SUCCESS : Command::FAILURE;
+        return $this->runCommandForDevices($output, $deviceName, "Updating devices...", $this->deviceService->syncDeviceUpdates(...));
     }
 
     #[AsCommand(ScheduledCommandType::DeviceSyncResource->value, description: 'Sync device status values')]
@@ -39,9 +38,7 @@ readonly class DeviceCommands
         #[Argument('Device name')] ?string $deviceName = null,
     ): int
     {
-        $success = $this->deviceService->syncDeviceResourceUsage($output, $deviceName);
-
-        return $success ? Command::SUCCESS : Command::FAILURE;
+        return $this->runCommandForDevices($output, $deviceName, "Getting device status...", $this->deviceService->syncDeviceResourceUsage(...));
     }
 
     #[AsCommand(ScheduledCommandType::DeviceRefreshPackageList->value, description: 'Refresh package lists for devices')]
@@ -50,9 +47,7 @@ readonly class DeviceCommands
         #[Argument('Device name')] ?string $deviceName = null,
     ): int
     {
-        $success = $this->deviceService->refreshPackageLists($output, $deviceName);
-
-        return $success ? Command::SUCCESS : Command::FAILURE;
+        return $this->runCommandForDevices($output, $deviceName, "Getting device package lists...", $this->deviceService->refreshPackageListsForDevice(...));
     }
 
     #[AsCommand(ScheduledCommandType::InstallDevicePackages->value, description: 'Installs the device packages')]
@@ -61,16 +56,16 @@ readonly class DeviceCommands
         #[Argument('Device name')] string $deviceName,
     ): int
     {
-        $devices = $this->deviceRepository->getDevices($deviceName);
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceByDeviceNameSpecification($deviceName));
         $output->writeln("Starting update...");
 
-        if (count($devices) === 0) {
+        if (!$device) {
             $output->writeln("No devices found.");
             return Command::FAILURE;
         }
         $output->writeln("Device found");
 
-        $success = $this->deviceService->startDeviceInstall($devices[0]) === 0;
+        $success = $this->deviceService->startDeviceInstall($device) === 0;
 
         return $success ? Command::SUCCESS : Command::FAILURE;
     }
@@ -99,5 +94,27 @@ readonly class DeviceCommands
         }
 
         return $failure ? Command::FAILURE : Command::SUCCESS;
+    }
+
+    private function runCommandForDevices(OutputInterface $output, ?string $deviceName, string $action, \Closure $closure): int
+    {
+        $devices = $this->deviceRepository->getDevices($deviceName);
+        $output->writeln($action);
+        $output->writeln("Devices count: " . count($devices));
+
+        if ($deviceName !== null && count($devices) === 0) {
+            $output->writeln("No devices found.");
+            return Command::FAILURE;
+        }
+
+        $failed = 0;
+        foreach ($devices as $device) {
+            $success = $closure($device);
+            if (!$success) {
+                $failed++;
+            }
+        }
+        $output->writeln("Action for " . $failed . " devices failed.");
+        return $failed === 0 ? Command::SUCCESS : Command::FAILURE;
     }
 }
