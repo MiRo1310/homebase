@@ -1,0 +1,11 @@
+<a href="{{ path }}"
+   class="group flex flex-col rounded-md bg-neutral-700 p-4 transition hover:bg-neutral-600">
+    <div class="mb-4 flex items-center justify-between">
+        <span class="flex items-center gap-2 text-neutral-300">{{ lucide_icon(icon, 20) }} {{ title }}</span>
+        <span
+            class="text-neutral-400 transition group-hover:translate-x-1">{{ lucide_icon('chevron-right', 20) }}</span>
+    </div>
+    <p class="text-4xl font-bold">{{ value }}</p>
+    <p class="mb-4 text-sm text-neutral-400">{{ key }}</p>
+    {% block content %}{% endblock %}
+</a>

@@ -10,6 +10,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\Entity;
 
+#[ORM\HasLifecycleCallbacks]
 #[Entity(repositoryClass: LogRepository::class)]
 class Log
 {
@@ -141,5 +142,8 @@ class Log
         return $this->createdAt;
     }
 
-
+    public function setCreatedAt(\DateTimeImmutable $createdAt): void
+    {
+        $this->createdAt = $createdAt;
+    }
 }

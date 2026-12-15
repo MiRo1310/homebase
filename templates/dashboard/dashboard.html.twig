@@ -16,15 +16,8 @@
 
     <div class="grid w-full grid-cols-1 gap-4 text-white sm:grid-cols-2 xl:grid-cols-4">
 
-        <a href="{{ path('devices') }}"
-           class="group flex flex-col rounded-md bg-neutral-700 p-4 transition hover:bg-neutral-600">
-            <div class="mb-4 flex items-center justify-between">
-                <span class="flex items-center gap-2 text-neutral-300">{{ lucide_icon('server', 20) }} Geräte</span>
-                <span
-                    class="text-neutral-400 transition group-hover:translate-x-1">{{ lucide_icon('chevron-right', 20) }}</span>
-            </div>
-            <p class="text-4xl font-bold">{{ deviceCount }}</p>
-            <p class="mb-4 text-sm text-neutral-400">verwaltete Geräte</p>
+        <twig:dashboardCard path="{{ path('devices') }}" icon="server" title="Geräte" key="verwaltete Geräte"
+                            value="{{ deviceCount }}">
             <div class="mt-auto flex flex-wrap gap-2 text-xs">
                 <twig:badge
                     color="{{ updateCount > 0 ? 'yellow' : 'green' }}">{{ updateCount }} {{ updateCount == 1 ? 'Update' : 'Updates' }}</twig:badge>
@@ -33,18 +26,11 @@
                     <twig:badge color="red">{{ securityCount }} Sicherheit</twig:badge>
                 {% endif %}
             </div>
-        </a>
+        </twig:dashboardCard>
+        <twig:dashboardCard path="{{ path('device_resources') }}" icon="activity" title="Ressourcen"
+                            key="CPU im Schnitt"
+                            value="{{ avgCpu ? avgCpu :"-" }} %">
 
-        <a href="{{ path('device_resources') }}"
-           class="group flex flex-col rounded-md bg-neutral-700 p-4 transition hover:bg-neutral-600">
-            <div class="mb-4 flex items-center justify-between">
-                <span
-                    class="flex items-center gap-2 text-neutral-300">{{ lucide_icon('activity', 20) }} Ressourcen</span>
-                <span
-                    class="text-neutral-400 transition group-hover:translate-x-1">{{ lucide_icon('chevron-right', 20) }}</span>
-            </div>
-            <p class="text-4xl font-bold">{{ avgCpu ? avgCpu :"-" }} %</p>
-            <p class="mb-4 text-sm text-neutral-400">CPU im Schnitt</p>
             <div class="mt-auto flex flex-wrap gap-2 text-xs items-center justify-between">
                 <p class="text-xs text-neutral-400">Letzte
                     Messung: {{ lastResourceSync ? lastResourceSync|date('d.m.Y H:i') : '–' }}</p>
@@ -53,18 +39,12 @@
                     {{ resourceSyncSuccess === null ? 'Noch nicht gelaufen': resourceSyncSuccess ? 'Erfolgreich' : 'Fehlgeschlagen' }}
                 </twig:badge>
             </div>
-        </a>
 
-        <a href="{{ path('scheduled_jobs') }}"
-           class="group flex flex-col rounded-md bg-neutral-700 p-4 transition hover:bg-neutral-600">
-            <div class="mb-4 flex items-center justify-between">
-                <span
-                    class="flex items-center gap-2 text-neutral-300">{{ lucide_icon('layers', 20) }} Scheduled Jobs</span>
-                <span
-                    class="text-neutral-400 transition group-hover:translate-x-1">{{ lucide_icon('chevron-right', 20) }}</span>
-            </div>
-            <p class="text-4xl font-bold">{{ scheduledJobsCount ??"-" }}</p>
-            <p class="mb-4 text-sm text-neutral-400">Jobs</p>
+        </twig:dashboardCard>
+
+        <twig:dashboardCard path="{{ path('scheduled_jobs') }}" icon="layers" title="Scheduled Jobs"
+                            key="Jobs"
+                            value="{{ scheduledJobsCount ??"-" }}">
             <div class="mt-auto flex flex-wrap gap-2 text-xs items-center justify-between">
 
                 <twig:badge color="green">
@@ -76,6 +56,27 @@
                     </twig:badge>
                 {% endif %}
             </div>
-        </a>
+        </twig:dashboardCard>
+
+        <twig:dashboardCard path="{{ path('app_logs') }}" icon="logs" title="Logs"
+                            key="gespeicherte Logs"
+                            value="{{ logsCount }}">
+            <div class="mt-auto flex flex-wrap gap-2 text-xs items-center">
+
+                <twig:badge color="green">
+                    {{ logsSucceeded }} Info
+                </twig:badge>
+                {% if logsWarning > 0 %}
+                    <twig:badge color="yellow">
+                        {{ logsWarning }} Warnung
+                    </twig:badge>
+                {% endif %}
+                {% if logsFailed > 0 %}
+                    <twig:badge color="red">
+                        {{ logsFailed }} Fehler
+                    </twig:badge>
+                {% endif %}
+            </div>
+        </twig:dashboardCard>
     </div>
 {% endblock %}
