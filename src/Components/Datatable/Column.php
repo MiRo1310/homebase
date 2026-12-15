@@ -15,7 +15,7 @@ abstract class Column
     }
 
     /** @param T $row */
-    abstract public function render(object $row): string;
+    abstract public function render(object $row): string|bool;
 
     abstract public function renderComponent(): ?ColumnType;
 

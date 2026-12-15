@@ -14,7 +14,7 @@
     {% set lastResourceSync = scheduledJob?.lastRunAt %}
     {% set resourceSyncSuccess = scheduledJob?.success %}
 
-    <div class="grid max-w-3xl grid-cols-1 gap-4 text-white sm:grid-cols-2">
+    <div class="grid w-full grid-cols-1 gap-4 text-white sm:grid-cols-2 xl:grid-cols-4">
 
         <a href="{{ path('devices') }}"
            class="group flex flex-col rounded-md bg-neutral-700 p-4 transition hover:bg-neutral-600">
@@ -52,6 +52,29 @@
                     color="{{ resourceSyncSuccess === null ?'yellow' :resourceSyncSuccess  ? 'green' : 'red' }}">
                     {{ resourceSyncSuccess === null ? 'Noch nicht gelaufen': resourceSyncSuccess ? 'Erfolgreich' : 'Fehlgeschlagen' }}
                 </twig:badge>
+            </div>
+        </a>
+
+        <a href="{{ path('scheduled_jobs') }}"
+           class="group flex flex-col rounded-md bg-neutral-700 p-4 transition hover:bg-neutral-600">
+            <div class="mb-4 flex items-center justify-between">
+                <span
+                    class="flex items-center gap-2 text-neutral-300">{{ lucide_icon('layers', 20) }} Scheduled Jobs</span>
+                <span
+                    class="text-neutral-400 transition group-hover:translate-x-1">{{ lucide_icon('chevron-right', 20) }}</span>
+            </div>
+            <p class="text-4xl font-bold">{{ scheduledJobsCount ??"-" }}</p>
+            <p class="mb-4 text-sm text-neutral-400">Jobs</p>
+            <div class="mt-auto flex flex-wrap gap-2 text-xs items-center justify-between">
+
+                <twig:badge color="green">
+                    {{ scheduledJobsSucceeded ?? 0 }} erfolgreich
+                </twig:badge>
+                {% if scheduledJobsFailed > 0 %}
+                    <twig:badge color="red">
+                        {{ scheduledJobsFailed }} fehlgeschlagen
+                    </twig:badge>
+                {% endif %}
             </div>
         </a>
     </div>
