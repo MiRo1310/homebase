@@ -3,6 +3,6 @@
 <div class="flex gap-2 items-center">
     <span class="text-xs">{{ usagePercent }}%</span>
     <div class="h-4 w-full max-w-20 rounded-md bg-neutral-700">
-        <div class="h-full rounded-md bg-green-600" style="width: {{ usagePercent }}%;"></div>
+        <div class="h-full rounded-md bg-green-600" style="width: {{ min(usagePercent, 100) }}%;"></div>
     </div>
 </div>

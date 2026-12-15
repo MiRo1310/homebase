@@ -56,7 +56,7 @@ class UsageBarColumnTest extends TestCase
         static::assertSame("100.00", $column->render(new Object_()));
     }
 
-    public function test_more_than_total_is_capped_at_100(): void
+    public function test_more_than_total_shows_125(): void
     {
         $column = new UsageBarColumn("Cpu Usage", fn() => ["total" => 4000, "current" => 5000]);
         static::assertSame("125.00", $column->render(new Object_()));
