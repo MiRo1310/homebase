@@ -4,19 +4,18 @@ namespace App\Release\Controller;
 
 
 use App\Account\Enum\UserRole;
+use App\AppController;
 use App\Release\Service\ReleaseService;
 use App\Ssh\ExitCode;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Webmozart\Assert\Assert;
 
 #[AsController]
-class ReleaseController extends AbstractController
+class ReleaseController extends AppController
 {
     const string CSFR_RELEASE = "application_update_";
 
@@ -28,11 +27,9 @@ class ReleaseController extends AbstractController
 
     #[IsGranted(UserRole::Admin->value)]
     #[Route("/application/update/{application}", name: "application_update", methods: "POST")]
-    public function updateApplication(Request $request, string $application): JsonResponse
+    public function updateApplication(Request $request, string $application): Response
     {
-        $token = $request->headers->get('X-CSRF-Token');
-        Assert::string($token);
-        if (!$this->isCsrfTokenValid(self::CSFR_RELEASE . $application, $token)) {
+        if (!$this->hasValidToken($request, self::CSFR_RELEASE . $application)) {
             return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
         }
 
@@ -42,5 +39,4 @@ class ReleaseController extends AbstractController
 
         return new JsonResponse("Update startet");
     }
-
 }

@@ -19,11 +19,10 @@ const props = defineProps<{
 const modalState = new ModalState()
 
 const handleAction = async () => {
-    const response = await fetch(props.path, {method: "POST", headers: {'X-CSRF-Token': props.token},})
-    if (response.status === 200) {
-        modalState.close()
-        window.navigation.reload()
-    }
+    await fetch(props.path, {method: "POST", headers: {'X-CSRF-Token': props.token},})
+
+    modalState.close()
+    window.navigation.reload()
 }
 
 </script>

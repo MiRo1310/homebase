@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Device\Controller;
 
 use App\Account\Enum\UserRole;
+use App\AppController;
 use App\Device\Form\DeviceType;
 use App\Device\Service\DeviceService;
 use App\Device\Table\DeviceResourcesTable;
@@ -15,16 +16,16 @@ use App\Repository\Device\DeviceResourcesUpdatesByIdSpecification;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Webmozart\Assert\Assert;
 
-class DeviceController extends AbstractController
+class DeviceController extends AppController
 {
     public const CSRF_UPDATE = 'device-update-frontend-';
     public const CSRF_UPGRADE = 'device-upgrade-';
@@ -83,11 +84,12 @@ class DeviceController extends AbstractController
     #[Route('/device/testConnection', name: 'device_testConnection', methods: ["POST"])]
     public function deviceTestConnection(Request $request): JsonResponse
     {
-        $token = $request->headers->get('X-CSRF-Token');
-        $ssh = null;
-        if (!$this->isCsrfTokenValid(self::CSRF_TEST_CONNECTION, $token)) {
+        if (!$this->hasValidToken($request, self::CSRF_TEST_CONNECTION)) {
             return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
         }
+
+        $ssh = null;
+
         try {
             $body = json_decode($request->getContent(), true);
             $ssh = $this->sshConnection->connection($body["device_host"], $body["device_username"], (int)$body["device_port"]);
@@ -105,9 +107,7 @@ class DeviceController extends AbstractController
     #[Route('/device/remove/{id}', name: 'device_remove', methods: ["POST"])]
     public function deviceRemove(Request $request, string $id): JsonResponse
     {
-        $token = $request->headers->get('X-CSRF-Token');
-
-        if (!$this->isCsrfTokenValid(self::CSRF_DELETE . $id, $token)) {
+        if (!$this->hasValidToken($request, self::CSRF_DELETE . $id)) {
             return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
         }
 
@@ -140,19 +140,12 @@ class DeviceController extends AbstractController
     #[Route('/device/update-device/{id}', name: 'device_update_frontend', methods: ["POST"])]
     public function deviceUpdateFrontend(Request $request, string $id): Response
     {
-        /** @var string|null $token */
-        $token = $request->request->get('_token');
+        $response = $this->findDeviceOrRedirect($id, $request, self::CSRF_UPDATE);
 
-        if (!$token || !$this->isCsrfTokenValid(self::CSRF_UPDATE . $id, $token)) {
-            return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
+        if ($response["redirect"] !== null) {
+            return $response["redirect"];
         }
-
-        $device = $this->deviceRepository->findOneBySpecification(new DeviceResourcesUpdatesByIdSpecification($id));
-        if ($device === null) {
-            $this->addFlash('error', 'Gerät wurde nicht gefunden.');
-
-            return $this->redirectToRoute('devices');
-        }
+        $device = $response["device"];
 
         if ($device->getUpgradeStartedAt() !== null) {
             $this->addFlash('error', 'Upgrade läuft, bitte später erneut versuchen.');
@@ -165,24 +158,17 @@ class DeviceController extends AbstractController
         return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
     }
 
+
     #[IsGranted(UserRole::Admin->value)]
     #[Route('/device/upgrade/{id}', name: 'device_upgrade', methods: ["POST"])]
     public function deviceUpgrade(Request $request, string $id): Response
     {
-        $token = $request->headers->get('X-CSRF-Token');
+        $response = $this->findDeviceOrRedirect($id, $request, self::CSRF_UPGRADE);
 
-        Assert::string($token);
-
-        if (!$this->isCsrfTokenValid(self::CSRF_UPGRADE . $id, $token)) {
-            return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
+        if ($response["redirect"] !== null) {
+            return $response["redirect"];
         }
-
-        $device = $this->deviceRepository->findOneBySpecification(new DeviceResourcesUpdatesByIdSpecification($id));
-        if ($device === null) {
-            $this->addFlash('error', 'Gerät wurde nicht gefunden.');
-
-            return $this->redirectToRoute('devices');
-        }
+        $device = $response["device"];
 
         if ($device->getUpgradeStartedAt() !== null) {
             $this->addFlash('error', 'Upgrade läuft, bitte später erneut versuchen.');
@@ -199,19 +185,12 @@ class DeviceController extends AbstractController
     #[Route('/device/refresh-update-status/{id}', name: 'device_upgrade_status', methods: ["POST"])]
     public function deviceUpgradeStatus(Request $request, string $id): Response
     {
-        /** @var string|null $token */
-        $token = $request->request->get('_token');
+        $response = $this->findDeviceOrRedirect($id, $request, self::CSRF_UPGRADE_STATUS);
 
-        if (!$token || !$this->isCsrfTokenValid(self::CSRF_UPGRADE_STATUS . $id, $token)) {
-            return new JsonResponse('Invalid CSRF token', Response::HTTP_FORBIDDEN);
+        if ($response["redirect"] !== null) {
+            return $response["redirect"];
         }
-
-        $device = $this->deviceRepository->findOneBySpecification(new DeviceResourcesUpdatesByIdSpecification($id));
-        if ($device === null) {
-            $this->addFlash('error', 'Gerät wurde nicht gefunden.');
-
-            return $this->redirectToRoute('devices');
-        }
+        $device = $response["device"];
 
         $success = $this->deviceService->checkDeviceUpdateFinished($device) === 0;
 
@@ -219,7 +198,6 @@ class DeviceController extends AbstractController
 
         return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
     }
-
 
     private function buildForm(Request $request, Device $device, bool $new = true): Response
     {
@@ -242,5 +220,25 @@ class DeviceController extends AbstractController
         return $this->render('device/deviceForm.html.twig', ['form' => $form, "title" => $title]);
     }
 
+    /**
+     * @param string $id
+     * @param Request $request
+     * @param string $token
+     * @return array{device:null, redirect:RedirectResponse}|array{device:Device, redirect:null}
+     */
+    private function findDeviceOrRedirect(string $id, Request $request, string $token): array
+    {
+        if (!$this->hasValidToken($request, $token . $id)) {
+            return ["redirect" => $this->redirectToRoute('device_details', ["id" => $id]), "device" => null];
+        }
 
+        $device = $this->deviceRepository->findOneBySpecification(new DeviceResourcesUpdatesByIdSpecification($id));
+        if ($device === null) {
+            $this->addFlash('error', 'Gerät wurde nicht gefunden.');
+
+            return ["redirect" => $this->redirectToRoute('devices'), "device" => null];
+        }
+
+        return ["device" => $device, "redirect" => null];
+    }
 }
