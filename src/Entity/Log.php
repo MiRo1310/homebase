@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Entity;
+
+
+use App\Enum\ChannelType;
+use App\Enum\LevelType;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ORM\Mapping\Entity;
+
+#[Entity]
+class Log
+{
+    use Timestampable;
+
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(enumType: LevelType::class)]
+    private LevelType $level;
+
+    #[ORM\Column(enumType: ChannelType::class)]
+    private ChannelType $channel;
+
+    #[ORM\Column]
+    private string $message;
+
+    /** @var array<string, mixed>|null */
+    #[ORM\Column(nullable: true, type: Types::JSON)]
+    private ?array $context = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Device $device = null;
+
+    /**
+     * @return int|null
+     */
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    /**
+     * @return string
+     */
+    public function getMessage(): string
+    {
+        return $this->message;
+    }
+
+    /**
+     * @param string $message
+     */
+    public function setMessage(string $message): void
+    {
+        $this->message = $message;
+    }
+
+    /**
+     * @return Device|null
+     */
+    public function getDevice(): ?Device
+    {
+        return $this->device;
+    }
+
+    /**
+     * @param Device|null $device
+     */
+    public function setDevice(?Device $device): void
+    {
+        $this->device = $device;
+    }
+
+    /**
+     * @return ChannelType
+     */
+    public function getChannel(): ChannelType
+    {
+        return $this->channel;
+    }
+
+    /**
+     * @param ChannelType $channel
+     */
+    public function setChannel(ChannelType $channel): void
+    {
+        $this->channel = $channel;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getContext(): ?array
+    {
+        return $this->context;
+    }
+
+    /**
+     * @param array<string, mixed>|null $context
+     */
+    public function setContext(?array $context): void
+    {
+        $this->context = $context;
+    }
+
+    /**
+     * @return LevelType
+     */
+    public function getLevel(): LevelType
+    {
+        return $this->level;
+    }
+
+    /**
+     * @param LevelType $level
+     */
+    public function setLevel(LevelType $level): void
+    {
+        $this->level = $level;
+    }
+
+    public function getCreatedAt(): ?\DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+
+}
