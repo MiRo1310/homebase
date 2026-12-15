@@ -30,7 +30,7 @@ class UsageBarColumn extends Column
 
         $percent = $max > 0 ? $current / $max : 0;
 
-        return number_format(min($percent, 100) * 100, 2, '.', '');
+        return number_format($percent * 100, 2, '.', '');
     }
 
     /** @param T $row
