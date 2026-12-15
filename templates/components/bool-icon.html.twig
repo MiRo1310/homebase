@@ -1,0 +1,3 @@
+{% set value = value|default(false) %}
+
+<span class="{{ value ? 'text-green-500':'text-red-500' }}">{{ lucide_icon(value?"check": "x",20) }}</span>

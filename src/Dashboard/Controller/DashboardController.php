@@ -10,6 +10,7 @@ use App\Release\Service\ReleaseService;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\Device\DeviceUpdateRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
+use App\Repository\ScheduledJobs\ScheduledJobRepository;
 use App\ScheduledJob\Enum\ScheduledCommandType;
 use App\ScheduledJob\Service\ScheduledJobService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,7 +24,8 @@ class DashboardController extends AbstractController
         private readonly DeviceUpdateRepository   $deviceUpdateRepository,
         private readonly ScheduledJobService      $scheduledJobService,
         private readonly DeviceResourceRepository $deviceResourceRepository,
-        private readonly ReleaseService           $checkerService
+        private readonly ReleaseService           $checkerService,
+        private readonly ScheduledJobRepository   $scheduledJobRepository
     )
     {
     }
@@ -37,6 +39,9 @@ class DashboardController extends AbstractController
         return $this->render('dashboard/dashboard.html.twig', [
             "devicesTable" => new DeviceResourcesTable($devices),
             "scheduledJob" => $this->scheduledJobService->getScheduledJobByName(ScheduledCommandType::DeviceSyncResource),
+            "scheduledJobsCount" => $this->scheduledJobRepository->count(),
+            "scheduledJobsFailed" => $this->scheduledJobRepository->count(["success" => false]),
+            "scheduledJobsSucceeded" => $this->scheduledJobRepository->count(["success" => true]),
             "avgCpu" => $this->deviceResourceRepository->cpuAverage(),
             "deviceCount" => $this->deviceRepository->count(),
             "updateCount" => $this->deviceUpdateRepository->getUpdates()["total"],
