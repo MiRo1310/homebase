@@ -3,6 +3,7 @@
 namespace App\Log\Table;
 
 use App\Components\Datatable\Column;
+use App\Components\Datatable\LevelColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TextColumn;
 use App\Entity\Log;
@@ -16,12 +17,13 @@ class LogsTable extends Table
     public function columns(): array
     {
         return [
-            new TextColumn("Level", fn(Log $d) => $d->getLevel()->value),
-            new TextColumn("Channel", fn(Log $d) => $d->getChannel()->value),
-            new TextColumn("Message", fn(Log $d) => $d->getMessage()),
-            new TextColumn("Context", fn(Log $d) => $d->getContext() === null
+            new LevelColumn("Level", fn(Log $d) => $d->getLevel()),
+            new TextColumn("Kanal", fn(Log $d) => $d->getChannel()->value),
+            new TextColumn("Nachricht", fn(Log $d) => $d->getMessage()),
+            new TextColumn("Kontext", fn(Log $d) => $d->getContext() === null
                 ? ''
                 : (string)json_encode($d->getContext(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+            new TextColumn("Gerät", fn(Log $d) => $d->getDevice()?->getName() ?? "-"),
             new TextColumn("Erstellt am", fn(Log $d) => $d->getCreatedAt()),
 
         ];

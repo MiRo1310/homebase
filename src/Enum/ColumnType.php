@@ -9,4 +9,6 @@ enum ColumnType: string
     case IconButton = "/button/icon";
     case DeleteAndModal = "deleteAndModal";
     case BoolIcon = "bool-icon";
+
+    case LevelBadge = "level-badge";
 }
