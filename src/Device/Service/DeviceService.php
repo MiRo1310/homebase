@@ -261,4 +261,9 @@ class DeviceService
             return $succeeded;
         }
     }
+
+    public static function getSshConnectionLink(Device $device): string
+    {
+        return "ssh -p " . $device->getPort() . " " . $device->getUsername() . "@" . $device->getHost();
+    }
 }

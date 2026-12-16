@@ -132,7 +132,7 @@ class DeviceController extends AppController
             return $this->redirectToRoute('devices');
         }
 
-        return $this->render('device/deviceDetails.html.twig', ["device" => $device]);
+        return $this->render('device/deviceDetails.html.twig', ["device" => $device, "sshConnection" => DeviceService::getSshConnectionLink($device)]);
     }
 
     #[IsGranted(UserRole::Admin->value)]

@@ -21,9 +21,10 @@
                                 {% if column.renderComponent() %}
                                     {{ include('components/' ~ column.renderComponent().value ~ '.html.twig', { ...column.renderComponentValues(row) }) }}
                                 {% else %}
-                                    <span class="text-xs">
-                                    {{ column.render(row) }}
-                                        </span>
+                                    <div
+                                        class="text-xs flex items-center gap-2 relative group w-full pr-8" {{ vue_component("CopyToClipboard", {'value': column.render(row) }) }} >
+                                        {{ column.render(row) }}
+                                    </div>
                                 {% endif %}
                             </twig:Table:TD>
                         {% endfor %}
