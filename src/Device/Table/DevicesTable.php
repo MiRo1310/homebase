@@ -8,6 +8,7 @@ use App\Components\Datatable\IconButtonColumn;
 use App\Components\Datatable\NavigationIconColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TextColumn;
+use App\Device\Service\DeviceService;
 use App\Entity\Device;
 
 /** @extends Table<Device> */
@@ -24,6 +25,7 @@ class DevicesTable extends Table
             new TextColumn("Host", fn(Device $d) => $d->getHost()),
             new TextColumn("Port", fn(Device $d) => $d->getPort()),
             new TextColumn("Benutzername", fn(Device $d) => $d->getUsername()),
+            new TextColumn("Ssh", fn(Device $d) => DeviceService::getSshConnectionLink($d)),
             new TextColumn("Erstellt am", fn(Device $d) => $d->getCreatedAt()),
             new TextColumn("Aktualisiert am", fn(Device $d) => $d->getUpdatedAt()),
             new TextColumn("Upgrade gestartet am", fn(Device $d) => $d->getUpgradeStartedAt()),

@@ -13,7 +13,7 @@ const getMessageColors = () => {
             return "bg-green-100 border-l-green-700"
         }
         default: {
-            return ""
+            return "bg-blue-100 border-l-blue-700"
         }
     }
 }
@@ -24,6 +24,8 @@ const getTitle = () => {
             return "Ein Fehler ist aufgetreten"
         case "success":
             return "Aktion erfolgreich"
+        default:
+            return "Information"
     }
 }
 

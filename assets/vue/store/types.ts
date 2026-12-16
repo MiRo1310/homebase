@@ -10,6 +10,6 @@ export interface NotificationMessage {
     timeoutSeconds?: number
 }
 
-export const NOTIFICATION_TYPES = ["error", "success"] as const
-
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
+
+export const NOTIFICATION_TYPES = ["error", "success", "info"] as const
