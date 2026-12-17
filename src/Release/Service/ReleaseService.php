@@ -32,22 +32,47 @@ class ReleaseService
 
     public function refreshAllReleases(): bool
     {
-        $dockerContainers = $this->releaseParser->parseContainerWithRelease($this->getInstalledDockerReleaseVersions());
+        $releases = $this->getDockerContainerReleases();
+        $success = true;
+        foreach (Application::cases() as $application) {
+            $done = $this->refreshApplicationRelease($application, $releases);
 
-        try {
-            foreach (Application::cases() as $application) {
-                $content = $this->getGithubRelease($application);
-
-                $this->updateRelease(
-                    $application,
-                    installedVersion: $this->getCurrentReleaseByApplication($application, $dockerContainers),
-                    tagName: $content["tag_name"],
-                    publishedAt: $content["published_at"]);
+            if ($success) {
+                $success = $done;
             }
+        }
+        return $success;
+    }
+
+    /**
+     * @param Application $application
+     * @param array<string, string|null>|null $releases
+     * @return bool
+     */
+    public function refreshApplicationRelease(Application $application, ?array $releases = null): bool
+    {
+        try {
+            $containerReleases = $releases ?? $this->getDockerContainerReleases();
+
+            $content = $this->getGithubRelease($application);
+
+            $this->updateRelease(
+                $application,
+                installedVersion: $this->getCurrentReleaseByApplication($application, $containerReleases),
+                tagName: $content["tag_name"],
+                publishedAt: $content["published_at"]);
             return true;
         } catch (\Exception $e) {
             return false;
         }
+    }
+
+    /**
+     * @return null[]|string[]
+     */
+    private function getDockerContainerReleases(): array
+    {
+        return $this->releaseParser->parseContainerWithRelease($this->getInstalledDockerReleaseVersions());
     }
 
     /**
