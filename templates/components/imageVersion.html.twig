@@ -12,15 +12,27 @@
             <h2 class="text-xs uppercase tracking-wide text-neutral-400">Version</h2>
             <p class="font-semibold">{{ name }}</p>
         </div>
-        {% if isDev %}
-            <span class="rounded-full bg-blue-900/60 px-2 py-1 text-xs text-blue-300">Entwicklung</span>
-        {% elseif latestVersion is null %}
-            <span class="rounded-full bg-neutral-600 px-2 py-1 text-xs text-neutral-300">Unbekannt</span>
-        {% elseif updateAvailable %}
-            <span class="rounded-full bg-yellow-900/60 px-2 py-1 text-xs text-yellow-300">Update verfügbar</span>
-        {% else %}
-            <span class="rounded-full bg-green-900/60 px-2 py-1 text-xs text-green-300">Aktuell</span>
-        {% endif %}
+        <div class="flex gap-4 items-center">
+            {% if isDev %}
+                <span class="rounded-full bg-blue-900/60 px-2 py-1 text-xs text-blue-300">Entwicklung</span>
+            {% elseif latestVersion is null %}
+                <span class="rounded-full bg-neutral-600 px-2 py-1 text-xs text-neutral-300">Unbekannt</span>
+            {% elseif updateAvailable %}
+                <span class="rounded-full bg-yellow-900/60 px-2 py-1 text-xs text-yellow-300">Update verfügbar</span>
+            {% else %}
+                <span class="rounded-full bg-green-900/60 px-2 py-1 text-xs text-green-300">Aktuell</span>
+            {% endif %}
+            <twig:admin>
+
+                <twig:formSubmitBtn
+                    token="{{ constant('App\\Release\\Controller\\ReleaseController::CSFR_RELEASE_REFRESH') ~ application.value }}"
+                    path="{{ path("application_release_refresh", {'application': application.value}) }}"
+                    icon="refresh-cw"
+                    disabled="{{ isDev }}"
+                >
+                </twig:formSubmitBtn>
+            </twig:admin>
+        </div>
     </div>
 
     <div class="flex gap-2 items-center">
