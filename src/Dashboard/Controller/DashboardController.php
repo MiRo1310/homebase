@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dashboard\Controller;
 
+use App\AppController;
 use App\Device\Table\DeviceResourcesTable;
 use App\Entity\Device;
 use App\Enum\LevelType;
@@ -15,11 +16,10 @@ use App\Repository\Log\LogRepository;
 use App\Repository\ScheduledJob\ScheduledJobRepository;
 use App\ScheduledJob\Enum\ScheduledCommandType;
 use App\ScheduledJob\Service\ScheduledJobService;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-class DashboardController extends AbstractController
+class DashboardController extends AppController
 {
     public function __construct(
         private readonly DeviceRepository         $deviceRepository,
@@ -56,6 +56,4 @@ class DashboardController extends AbstractController
             "logsFailed" => $this->logRepository->count(["level" => LevelType::Error->value]),
         ]);
     }
-
-
 }
