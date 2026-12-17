@@ -12,12 +12,14 @@ use App\Enum\ColumnType;
 class BadgeColumn extends Column
 {
 
-    /** @param \Closure(T): (string|\DateTimeImmutable|bool|null) $value */
+    /** @param \Closure(T): (string|bool|null|int|\DateTimeImmutable) $value */
     public function __construct(
         string            $label,
         private \Closure  $value,
         private ColorType $color,
         private string    $columnValue,
+        private bool      $hideValue = false,
+        private bool      $hideOnZero = true,
         string            $align = 'left',
     )
     {
@@ -38,12 +40,17 @@ class BadgeColumn extends Column
 
     /**
      * @param T $row
-     * @return array<string, string|bool>|null
+     * @return array<string, string|bool|int>|null
      */
     public function renderComponentValues(object $row): array|null
     {
         $value = ($this->value)($row);
-        return ["color" => $this->color->value, "componentValue" => $this->columnValue, "show" => $value !== null && $value !== ""];
+
+        $hideOnNull = $this->hideOnZero && $value === 0;
+        return [
+            "color" => $this->color->value,
+            "componentValue" => $this->columnValue . ($this->hideValue || $value instanceof \DateTimeImmutable ? "" : (string)($value ?? "-")),
+            "show" => $value !== null && $value !== "" && !$hideOnNull];
     }
 
 

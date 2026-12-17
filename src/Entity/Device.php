@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Device\Enum\UpdateType;
 use App\Repository\Device\DeviceRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -178,5 +179,20 @@ class Device
     public function getUpgradeStartedAt(): ?\DateTimeImmutable
     {
         return $this->upgradeStartedAt;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function getUpdateTypesCount(): array
+    {
+        $updates = [
+
+        ];
+        $updates[UpdateType::Total->value] = $this->updates->count() ?: 0;
+        $updates[UpdateType::Security->value] = $this->updates->filter(static fn($update): bool => str_contains($update->getOrigin(), "security"))->count();
+        $updates[UpdateType::Regular->value] = $this->updates->filter(static fn($update): bool => !str_contains($update->getOrigin(), "security"))->count();
+        return $updates;
+
     }
 }
