@@ -1,0 +1,30 @@
+/*
+ * Aussehen für aus Markdown erzeugtes HTML (Twig-Filter markdown_to_html).
+ * Das HTML kommt fertig aus dem Konverter, Utilities direkt im Markup sind dort nicht möglich.
+ */
+@layer components {
+    .markdown {
+        @apply text-sm text-neutral-300;
+    }
+
+    .markdown h2 {
+        @apply mt-6 mb-2 text-base font-bold text-white;
+    }
+
+    .markdown p {
+        @apply my-2;
+    }
+
+    .markdown code {
+        @apply rounded bg-neutral-950 px-1 py-0.5 text-xs;
+    }
+
+    /* select-all: ein Klick markiert den ganzen Block */
+    .markdown pre {
+        @apply my-2 overflow-x-auto rounded-md bg-neutral-950 p-3 select-all;
+    }
+
+    .markdown pre code {
+        @apply p-0;
+    }
+}

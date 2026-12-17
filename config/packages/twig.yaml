@@ -1,5 +1,9 @@
 twig:
     file_name_pattern: '*.twig'
+    paths:
+        # Markdown aus docs/ im Template nutzen: source('@docs/datei.md')|markdown_to_html
+        # Neue Dateien auch in .dockerignore freigeben, sonst fehlen sie im prod-Image
+        '%kernel.project_dir%/docs': docs
     form_themes:
         - 'form/fields.html.twig'
 

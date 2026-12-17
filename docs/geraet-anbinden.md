@@ -9,6 +9,9 @@ Checkliste, um ein Gerät (LXC-Container, VM, Raspberry Pi …) so einzurichten,
 
 Jedes Gerät wird damit **einmal** vollständig eingerichtet, auch wenn das Upgrade im Backend noch nicht gebaut ist.
 
+**Die Befehle zum Abarbeiten stehen in [Gerät vorbereiten](geraet-vorbereiten.md)**, und nur dort. Dieselbe Datei zeigt
+Homebase im Formular „Gerät hinzufügen“ an. Hier stehen die Erklärungen, Stolperfallen, Tests und die Fehlersuche dazu.
+
 Erstmals durchgeführt auf LXC 104 (Ubuntu, APT 2.7.14) mit dem Benutzer `michael`.
 
 **Angebundene Geräte:**
@@ -29,7 +32,8 @@ PHP-Backend ──SSH (privater Schlüssel)──▶ Gerät
 Ob ein Befehl als root laufen darf, entscheidet **das Gerät** (sudoers), nicht das Backend. Die Einrichtung passiert also
 komplett auf dem Gerät.
 
-Im Folgenden steht `deviceuser` für den SSH-Benutzer und `<host>` für die IP des Geräts.
+Im Folgenden steht `deviceuser` für den SSH-Benutzer und `<host>` für die IP des Geräts. In der Kurzanleitung heißt der
+Benutzer `phpbackend`. Wird ein anderer verwendet (wie `michael` auf LXC 104), dort überall den Namen ersetzen.
 
 ---
 
@@ -57,9 +61,7 @@ reparieren.
 Empfehlung: ein **eigener Benutzer nur für das Backend** (z. B. `phpbackend`), ohne Mitgliedschaft in der Gruppe `sudo`.
 Dann kann jemand mit dem privaten Schlüssel des Backends auch nur genau die freigegebenen Befehle ausführen.
 
-```bash
-sudo adduser --disabled-password --gecos "" phpbackend
-```
+Befehl: [Gerät vorbereiten, Schritt 1](geraet-vorbereiten.md#1-benutzer-anlegen).
 
 Ein bestehender Benutzer mit allgemeinen sudo-Rechten (wie `michael` auf LXC 104) funktioniert auch. Er darf mit Passwort
 dann zwar alles, das Backend kennt das Passwort aber nicht und kann deshalb nur die freigegebenen Befehle ausführen.
@@ -79,14 +81,9 @@ Es gibt **zwei** Schlüssel, die sich anmelden müssen. Beide kommen als je **ei
 Der private Live-Schlüssel liegt im **Projektordner** `/opt/phpbackend/ssh_key`, nicht in `~/.ssh/`
 (siehe [Deployment](deployment.md), B3 Schritt 2).
 
-- [ ] Auf dem Gerät beim SSH-Benutzer eintragen:
-
-  ```bash
-  sudo -u deviceuser mkdir -p ~deviceuser/.ssh
-  sudo -u deviceuser nano ~deviceuser/.ssh/authorized_keys     # beide .pub-Zeilen einfügen
-  sudo chmod 700 ~deviceuser/.ssh
-  sudo chmod 600 ~deviceuser/.ssh/authorized_keys
-  ```
+- [ ] Auf dem Gerät beim SSH-Benutzer eintragen, siehe
+  [Gerät vorbereiten, Schritt 2](geraet-vorbereiten.md#2-ssh-schlüssel-hinterlegen). Dort wird nur der Live-Schlüssel
+  hinterlegt, zum Entwickeln die lokale `.pub`-Zeile zusätzlich einfügen.
 
   SSH ignoriert `authorized_keys`, wenn die Rechte zu offen sind.
 
@@ -121,17 +118,8 @@ Weicht der Pfad von `apt-get` ab, muss er in der sudoers-Datei angepasst werden.
 
 ## 5. sudoers-Datei anlegen
 
-```bash
-sudo visudo -f /etc/sudoers.d/phpbackend
-```
-
-Inhalt (genau **drei Zeilen**, keine Zeile umbrechen, `deviceuser` ersetzen):
-
-```
-Defaults:deviceuser env_keep += "DEBIAN_FRONTEND"
-deviceuser ALL=(root) NOPASSWD: /usr/bin/apt-get -o DPkg\:\:Lock\:\:Timeout\=60 update -qq
-deviceuser ALL=(root) NOPASSWD: /usr/bin/apt-get -o DPkg\:\:Lock\:\:Timeout\=60 -y -o Dpkg\:\:Options\:\:\=--force-confdef -o Dpkg\:\:Options\:\:\=--force-confold upgrade
-```
+Befehl und Inhalt der Datei (genau **drei Zeilen**, keine Zeile umbrechen):
+[Gerät vorbereiten, Schritt 3](geraet-vorbereiten.md#3-updates-ohne-passwort-erlauben).
 
 Speichern in `nano`: `Strg+O`, `Enter`, `Strg+X`. `visudo` prüft die Syntax beim Speichern. Bei einem Fehler fragt es
 „What now?“: `e` = zurück in den Editor, `x` = Änderungen verwerfen.
