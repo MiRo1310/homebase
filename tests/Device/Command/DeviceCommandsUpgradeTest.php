@@ -68,7 +68,7 @@ class DeviceCommandsUpgradeTest extends KernelTestCase
             $this->createStub(EntityManagerInterface::class),
             $this->createStub(DeviceResourceRepository::class),
             new UpdateLogParser(),
-            new LogService($this->entityManger())
+            new LogService($this->createStub(EntityManagerInterface::class))
         );
         $commands = new DeviceCommands($deviceService, $deviceRepository);
 

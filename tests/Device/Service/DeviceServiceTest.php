@@ -161,7 +161,7 @@ class DeviceServiceTest extends KernelTestCase
 
         $device = new Device("Php Backend", "xxx.xx.x.xxx", "michael", 22);
 
-        $result = $this->service->startDeviceInstall($device);
+        $result = $this->service->upgradeDevice($device);
 
         static::assertNotSame(0, $result);
         static::assertNull($device->getUpgradeStartedAt());

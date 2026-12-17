@@ -1,0 +1,16 @@
+<div
+    class="text-xs flex items-center gap-2 relative group w-full pr-8" {{ vue_component("CopyToClipboard", {'value': value }) }} >
+    <details class="text-white mx-24">
+        <summary class="cursor-pointer">Info: StackTrace</summary>
+
+        <div class="markdown mt-4">
+            <pre>
+                <code>
+                  {{ value }}
+                </code>
+            </pre>
+        </div>
+    </details>
+
+
+</div>

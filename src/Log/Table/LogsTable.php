@@ -4,6 +4,7 @@ namespace App\Log\Table;
 
 use App\Components\Datatable\Column;
 use App\Components\Datatable\LevelColumn;
+use App\Components\Datatable\PreCodeColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TextColumn;
 use App\Entity\Log;
@@ -20,9 +21,9 @@ class LogsTable extends Table
             new LevelColumn("Level", fn(Log $d) => $d->getLevel()),
             new TextColumn("Kanal", fn(Log $d) => $d->getChannel()->value),
             new TextColumn("Nachricht", fn(Log $d) => $d->getMessage()),
-            new TextColumn("Kontext", fn(Log $d) => $d->getContext() === null
+            new PreCodeColumn("Kontext", fn(Log $d) => $d->getContext() === null
                 ? ''
-                : (string)json_encode($d->getContext(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+                : (string)json_encode($d->getContext(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
             new TextColumn("Gerät", fn(Log $d) => $d->getDevice()?->getName() ?? "-"),
             new TextColumn("Erstellt am", fn(Log $d) => $d->getCreatedAt()),
 

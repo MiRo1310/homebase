@@ -4,6 +4,9 @@ namespace App\Release\Service;
 
 use App\Entity\Device;
 use App\Entity\ReleaseInfo;
+use App\Enum\ChannelType;
+use App\Enum\LevelType;
+use App\Log\Service\LogService;
 use App\Release\DockerCommand;
 use App\Release\Enum\Application;
 use App\Release\ReleaseParser;
@@ -25,7 +28,8 @@ class ReleaseService
         private readonly EntityManagerInterface $entityManager,
         private readonly SshConnection          $sshConnection,
         private readonly DeviceRepository       $deviceRepository,
-        private readonly ReleaseParser          $releaseParser
+        private readonly ReleaseParser          $releaseParser,
+        private readonly LogService             $logService,
     )
     {
     }
@@ -62,7 +66,8 @@ class ReleaseService
                 tagName: $content["tag_name"],
                 publishedAt: $content["published_at"]);
             return true;
-        } catch (\Exception $e) {
+        } catch (\Exception $exception) {
+            $this->logService->add(LevelType::Error, ChannelType::ApplicationRefresh, $exception->getMessage(), null, null, $exception);
             return false;
         }
     }

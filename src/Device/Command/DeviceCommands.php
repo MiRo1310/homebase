@@ -68,7 +68,7 @@ readonly class DeviceCommands
         }
         $output->writeln("Device found");
 
-        $success = $this->deviceService->startDeviceInstall($device) === 0;
+        $success = $this->deviceService->upgradeDevice($device) === 0;
 
         return $success ? Command::SUCCESS : Command::FAILURE;
     }
