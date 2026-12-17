@@ -34,4 +34,13 @@ class DeviceRepository extends SpecificationRepository
         return $this->findAll();
     }
 
+    public function getUpdatingDevicesCount(): int
+    {
+        return (int)$this->createQueryBuilder("d")
+            ->select("count(d.id)")
+            ->andWhere("d.upgradeStartedAt is not null")
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
 }

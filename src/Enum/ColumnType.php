@@ -11,4 +11,5 @@ enum ColumnType: string
     case BoolIcon = "bool-icon";
 
     case LevelBadge = "level-badge";
+    case Badge = "badge";
 }
