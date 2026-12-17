@@ -41,9 +41,9 @@
                     <twig:formSubmitBtn
                         token="{{ constant('App\\Device\\Controller\\DeviceController::CSRF_UPGRADE_STATUS') ~ device.id }}"
                         path="{{ path('device_upgrade_status', {id: device.id}) }}"
-                        disabled="{{ device.upgradeStartedAt is not null }}"
-                        icon="refresh-ccw"
+                        disabled="{{ device.upgradeStartedAt is null }}"
                     >
+                        Upgrade Status aktualisieren
                     </twig:formSubmitBtn>
 
                 {% endif %}
@@ -71,9 +71,24 @@
             </section>
         {% endif %}
 
+
         {# Verbindungsdaten #}
         <section class="bg-neutral-900 border border-neutral-700 rounded-md p-6">
-            <h2 class="text-lg font-semibold mb-4">Verbindung</h2>
+            <h2 class="text-lg font-semibold mb-4 flex justify-between items-start">
+                <span>Verbindung</span>
+                <span {{ vue_component("ConfirmModal", {
+                    buttonAction:  device.active ? "Deaktivieren" : "Aktivieren" ,
+                    title:  device.active ? "Soll das Gerät wirklich deaktiviert werden?" : "Soll das Gerät wirklich aktiviert werden?"  ,
+                    variant:'blue',
+                    path: path('device_toggle_active', {"id": device.id}),
+                    token:  csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_ACTIVE_STATE') ~ device.id)
+                }) }}>
+                    <twig:button class="flex items-center cursor-pointer">
+                        <span class="text-xs uppercase tracking-wide text-neutral-400 pr-2">Aktiv </span>
+                        {% include "components/bool-icon.html.twig" with {value : device.active} %}
+                    </twig:button>
+                </span>
+            </h2>
 
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
                 <div>

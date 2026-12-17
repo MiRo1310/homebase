@@ -3,6 +3,7 @@
 namespace App\Device\Table;
 
 use App\Components\Datatable\BadgeColumn;
+use App\Components\Datatable\BoolColumn;
 use App\Components\Datatable\Column;
 use App\Components\Datatable\DeleteIconColumn;
 use App\Components\Datatable\IconButtonColumn;
@@ -25,6 +26,7 @@ class DevicesTable extends Table
         return [
             new NavigationIconColumn(value: fn(Device $d) => $d->getId(), params: fn(Device $d) => ["id" => $d->getId()], route: "device_details"),
             new TextColumn("Name", fn(Device $d) => $d->getName()),
+            new BoolColumn("Aktiv", fn(Device $d) => $d->isActive()),
             new TextColumn("Host", fn(Device $d) => $d->getHost()),
             new TextColumn("Port", fn(Device $d) => $d->getPort()),
             new TextColumn("Benutzername", fn(Device $d) => $d->getUsername()),

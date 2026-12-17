@@ -7,6 +7,10 @@
 
 {% block form_row_render %}
     <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {% if 'checkbox' in block_prefixes %}
+            {# self-start: linksbündig statt über die volle Breite gestreckt und zentriert #}
+            {% set widget_attr = {attr: attr|merge({class: ('size-4 mt-1 mb-1 self-start accent-white cursor-pointer ' ~ attr.class|default(''))|trim})} %}
+        {% endif %}
         <div class="flex flex-col">
             {{- form_label(form, null, {label_attr: label_attr|merge({class: ('text-white mb-1 text-sm ' ~ label_attr.class|default(''))|trim})}) -}}
             {{- form_widget(form, widget_attr) -}}

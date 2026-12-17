@@ -31,6 +31,7 @@ class DeviceController extends AppController
     public const CSRF_UPGRADE_STATUS = 'device-upgrade-status-';
     public const CSRF_TEST_CONNECTION = 'test-connection';
     public const CSRF_DELETE = 'delete-device-';
+    public const CSRF_ACTIVE_STATE = 'device-active-state-';
 
 
     public function __construct(
@@ -194,6 +195,24 @@ class DeviceController extends AppController
         $success = $this->deviceService->checkDeviceUpdateFinished($device) === 0;
 
         $this->addFlash($success ? "success" : "error", $success ? "Upgrade Prozess erfolgreich aktualisiert" : "Es ist ein Fehler bei der Ausführung des UpgradeProzess aufgetreten");
+
+        return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
+    }
+
+    #[Route('/device/toggle-active/{id}', name: 'device_toggle_active', methods: ["POST"])]
+    public function deviceToggleActive(Request $request, string $id): Response
+    {
+        $response = $this->findDeviceOrRedirect($id, $request, self::CSRF_ACTIVE_STATE);
+
+        if ($response["redirect"] !== null) {
+            return $response["redirect"];
+        }
+        $device = $response["device"];
+        $newState = !$device->isActive();
+        $device->setActive($newState);
+        $this->entityManager->flush();
+
+        $this->addFlash("success", $newState ? "Gerät wurde aktiviert" : "Gerät wurde deaktiviert");
 
         return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
     }

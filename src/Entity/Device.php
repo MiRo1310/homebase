@@ -50,6 +50,9 @@ class Device
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $upgradeStartedAt = null;
 
+    #[ORM\Column]
+    private bool $active = true;
+
     public function __construct(string $name, string $host, string $username, int $port = 22)
     {
         $this->name = $name;
@@ -57,6 +60,22 @@ class Device
         $this->username = $username;
         $this->port = $port;
         $this->updates = new ArrayCollection();
+    }
+
+    /**
+     * @param bool $active
+     */
+    public function setActive(bool $active): void
+    {
+        $this->active = $active;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isActive(): bool
+    {
+        return $this->active;
     }
 
     /**
