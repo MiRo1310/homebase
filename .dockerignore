@@ -10,7 +10,9 @@ public/bundles/
 public/assets/
 .phpunit.cache/
 tests/
-docs/
+docs/*
+# wird im Frontend angezeigt (templates/device/deviceForm.html.twig)
+!docs/geraet-vorbereiten.md
 *.md
 .env.prod.example
 compose*.yaml

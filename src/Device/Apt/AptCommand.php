@@ -8,7 +8,7 @@ namespace App\Device\Apt;
  * Alle APT-Befehle, die per SSH an die Geräte geschickt werden, an einer Stelle.
  *
  * Die Befehle mit `sudo` müssen Zeichen für Zeichen zu den Regeln in /etc/sudoers.d/phpbackend auf den Geräten passen
- * (siehe docs/geraet-anbinden.md). Wer hier etwas ändert, muss die sudoers-Regel auf allen Geräten mit anpassen,
+ * (siehe docs/geraet-vorbereiten.md). Wer hier etwas ändert, muss die sudoers-Regel auf allen Geräten mit anpassen,
  * sonst bricht `sudo -n` ohne Passwort ab.
  */
 final class AptCommand
