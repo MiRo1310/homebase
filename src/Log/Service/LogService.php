@@ -21,7 +21,7 @@ class LogService
      * @param ChannelType $channel
      * @param string $message
      * @param Device|null $device
-     * @param array<string, mixed>|null $context
+     * @param array<string, mixed>|null|list<array<string,mixed>> $context
      * @return Log
      * @throws \Doctrine\ORM\Exception\ORMException
      * @throws \Doctrine\ORM\OptimisticLockException

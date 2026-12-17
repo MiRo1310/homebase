@@ -4,14 +4,25 @@ Homebase verbindet sich per SSH mit dem Gerät. Damit Werte gelesen und Updates 
 Gerät (Debian/Ubuntu) einmalig eingerichtet werden. Alle Befehle als **root** auf dem Gerät ausführen, außer es steht
 etwas anderes dabei.
 
+Zuerst root werden. Das `-` ist wichtig, sonst werden Befehle wie `adduser` und `visudo` nicht gefunden:
+
+```bash
+su -
+```
+
 ## 1. Benutzer anlegen
 
 Nur für Homebase und ohne Passwort. Nicht `root` verwenden.
 
 ```bash
-apt install -y sudo
+apt install -y sudo adduser
+```
+
+```bash
 adduser --disabled-password --gecos "" phpbackend
 ```
+
+Erst weitermachen, wenn das ohne Fehler durchgelaufen ist.
 
 ## 2. SSH-Schlüssel hinterlegen
 
@@ -28,9 +39,11 @@ mkdir -p /home/phpbackend/.ssh
 nano /home/phpbackend/.ssh/authorized_keys
 ```
 
-Danach die Rechte setzen, sonst ignoriert SSH den Schlüssel:
+Danach Besitzer und Rechte setzen, sonst ignoriert SSH den Schlüssel:
 
 ```bash
+chown phpbackend:phpbackend /home/phpbackend
+chmod 755 /home/phpbackend
 chown -R phpbackend:phpbackend /home/phpbackend/.ssh
 chmod 700 /home/phpbackend/.ssh
 chmod 600 /home/phpbackend/.ssh/authorized_keys
