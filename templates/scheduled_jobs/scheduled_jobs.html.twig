@@ -1,5 +1,7 @@
 {% extends 'layout/base.html.twig' %}
 
+{% block title %}{{ page_title('Scheduled Jobs') }}{% endblock %}
+
 {% block body %}
 
     <twig:DataTable :table="table"/>
