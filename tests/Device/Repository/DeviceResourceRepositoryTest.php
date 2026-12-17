@@ -13,7 +13,7 @@ class DeviceResourceRepositoryTest extends KernelTestCase
         $repository = $this->get(DeviceResourceRepository::class);
         $this->addThreeDeviceAndResource(0.30, 0.70, 0.50);
 
-        static::assertSame(50, $repository->cpuAverage());
+        static::assertSame(0.50, $repository->cpuAverage());
     }
 
     public function testResourceRepositoryAvgCpuReturnsForResourcesWithCpuUsageAndOneWithNull(): void
@@ -22,7 +22,7 @@ class DeviceResourceRepositoryTest extends KernelTestCase
         $repository = $this->get(DeviceResourceRepository::class);
         $this->addThreeDeviceAndResource(0.30, 0.70, null);
 
-        static::assertSame(50, $repository->cpuAverage());
+        static::assertSame(0.50, $repository->cpuAverage());
     }
 
     public function testResourceRepositoryReturnsNullWhenAllCpuUsagesAreNull(): void

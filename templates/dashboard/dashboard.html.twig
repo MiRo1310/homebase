@@ -32,9 +32,10 @@
                 {% endif %}
             </div>
         </twig:dashboardCard>
+
         <twig:dashboardCard path="{{ path('device_resources') }}" icon="activity" title="Ressourcen"
                             key="CPU im Schnitt"
-                            value="{{ avgCpu ? avgCpu :"-" }} %">
+                            value="{{ avgCpu > 0 ? avgCpu :"-" }} %">
 
             <div class="mt-auto flex flex-wrap gap-2 text-xs items-center justify-between">
                 <p class="text-xs text-neutral-400">Letzte

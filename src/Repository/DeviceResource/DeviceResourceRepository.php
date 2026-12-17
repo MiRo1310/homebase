@@ -16,14 +16,15 @@ class DeviceResourceRepository extends SpecificationRepository
         parent::__construct($registry, DeviceResource::class);
     }
 
-    public function cpuAverage(): int|null
+    public function cpuAverage(): float|null
     {
         $result = $this
             ->createQueryBuilder("r")
             ->select("avg(r.cpuUsagePercent) as avg_cpu")
             ->getQuery()
             ->getResult();
-        $avg = $result[0]["avg_cpu"];
-        return $avg ? (int)($result[0]["avg_cpu"] * 100) : null;
+        $avg = (float)($result[0]["avg_cpu"] ?? 0);
+
+        return $avg > 0 ? ((int)($avg * 100)) / 100 : null;
     }
 }
