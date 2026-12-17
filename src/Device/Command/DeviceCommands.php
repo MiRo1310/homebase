@@ -63,6 +63,9 @@ readonly class DeviceCommands
             $output->writeln("No devices found.");
             return Command::FAILURE;
         }
+        if ($this->isDeviceInactive($output, $device)) {
+            return Command::FAILURE;
+        }
         $output->writeln("Device found");
 
         $success = $this->deviceService->startDeviceInstall($device) === 0;
@@ -87,6 +90,10 @@ readonly class DeviceCommands
         $output->writeln("Device found");
         $failure = false;
         foreach ($devices as $device) {
+            if ($this->isDeviceInactive($output, $device)) {
+                continue;
+            }
+
             $exitStatus = $this->deviceService->checkDeviceUpdateFinished($device);
             if ($exitStatus !== 0) {
                 $failure = true;
@@ -109,6 +116,10 @@ readonly class DeviceCommands
 
         $failed = 0;
         foreach ($devices as $device) {
+            if ($this->isDeviceInactive($output, $device)) {
+                continue;
+            }
+
             $success = $closure($device);
             if (!$success) {
                 $failed++;
@@ -116,5 +127,14 @@ readonly class DeviceCommands
         }
         $output->writeln("Action for " . $failed . " devices failed.");
         return $failed === 0 ? Command::SUCCESS : Command::FAILURE;
+    }
+
+    private function isDeviceInactive(OutputInterface $output, Device $device): bool
+    {
+        if ($device->isActive() === false) {
+            $output->writeln("Devices is not active");
+            return true;
+        }
+        return false;
     }
 }

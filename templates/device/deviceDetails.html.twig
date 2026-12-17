@@ -33,7 +33,7 @@
                 <twig:formSubmitBtn
                     token="{{ constant('App\\Device\\Controller\\DeviceController::CSRF_UPDATE') ~ device.id }}"
                     path="{{ path('device_update_frontend', {id: device.id}) }}"
-                    disabled="{{ device.upgradeStartedAt is not null }}"
+                    disabled="{{ device.upgradeStartedAt is not null or device.active == false }}"
                 >
                     Pakete aktualisieren
                 </twig:formSubmitBtn>
@@ -41,7 +41,8 @@
                     <twig:formSubmitBtn
                         token="{{ constant('App\\Device\\Controller\\DeviceController::CSRF_UPGRADE_STATUS') ~ device.id }}"
                         path="{{ path('device_upgrade_status', {id: device.id}) }}"
-                        disabled="{{ device.upgradeStartedAt is null }}"
+                        disabled="{{ device.upgradeStartedAt is null or device.active == false }}"
+                        testAttr="upgrade-status-btn"
                     >
                         Upgrade Status aktualisieren
                     </twig:formSubmitBtn>
@@ -55,7 +56,7 @@
                 path: path('device_upgrade', {"id": device.id}),
                 token:  csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_UPGRADE') ~ device.id)
             }) }}>
-                    <twig:button disabled="{{ device.upgradeStartedAt is not null }}">
+                    <twig:button disabled="{{ device.upgradeStartedAt is not null or device.active == false }}">
                             Upgrade
                     </twig:button>
                 </span>

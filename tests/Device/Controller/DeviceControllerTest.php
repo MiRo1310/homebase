@@ -70,7 +70,7 @@ class DeviceControllerTest extends KernelTestCase
     public function testDetailsUpgradeStatusButtonIsClickableWhileUpgradeRuns(): void
     {
         $device = $this->addNewDevice(true);
-
+        $device->setActive(true);
         $this->addNewDeviceResource($device);
 
         $client = $this->client();
@@ -78,7 +78,7 @@ class DeviceControllerTest extends KernelTestCase
 
         $crawler = $client->request("GET", "/device/details/" . $device->getId());
         $form = $crawler->filter('form[method="post"][action="/device/refresh-update-status/' . $device->getId() . '"]');
-        $btn = $crawler->filter("button svg.lucide.lucide-refresh-ccw");
+        $btn = $crawler->filter('form[data-test-attribute="upgrade-status-btn"]');
         static::assertSame(1, count($form));
         static::assertSame(1, count($btn));
     }
