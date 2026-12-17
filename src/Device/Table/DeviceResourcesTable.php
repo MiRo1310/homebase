@@ -24,11 +24,12 @@ class DeviceResourcesTable extends Table
             new TextColumn("Host", fn(Device $d) => $d->getHost()),
             new TextColumn("Port", fn(Device $d) => $d->getPort()),
             new TextColumn("Kerne", fn(Device $d) => $d->getResource()?->getCores()),
-            new UsageBarColumn("Cpu Usage", fn(Device $d) => ["total" => 100, "current" => ($d->getResource()?->getCpuUsagePercent() ?? 0) * 100]),
+            new UsageBarColumn("Cpu Usage", fn(Device $d) => ["total" => 100, "current" => ($d->getResource()?->getCpuUsagePercent() ?? 0)]),
             new UsageBarColumn("RAM Usage", fn(Device $d) => ["total" => $d->getResource()?->getMemTotal(), "current" => $d->getResource()?->getMemUsed()]),
             new UsageBarColumn("Swap Usage", fn(Device $d) => ["total" => $d->getResource()?->getSwapTotal(), "current" => $d->getResource()?->getSwapUsed()]),
             new UsageBarColumn("Disk Usage", fn(Device $d) => ["total" => $d->getResource()?->getDiskUsed() + $d->getResource()?->getDiskAvailable(), "current" => $d->getResource()?->getDiskUsed()]),
 
+            new TextColumn("OS", fn(Device $d) => $d->getResource()?->getOsVersionCodenName() ?? "-"),
             new TextColumn("Updates", fn(Device $d) => $d->getUpdates()->count()),
 
             new TextColumn("Aktualisiert um", fn(Device $d) => $d->getResource()?->getUpdatedAt()),
