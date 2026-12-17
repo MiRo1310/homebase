@@ -1,5 +1,6 @@
 {% set class= class|default %}
-{% if app.user !== null %}
+
+{% if app.user !== null and is_granted(constant('App\\Account\\Enum\\UserRole::Admin').value) %}
     <div {% if class %} class="{{ class }}" {% endif %}>
         {% block content %}{% endblock %}
     </div>
