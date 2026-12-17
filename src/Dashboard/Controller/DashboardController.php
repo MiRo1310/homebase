@@ -54,6 +54,7 @@ class DashboardController extends AbstractController
             "logsSucceeded" => $this->logRepository->count(["level" => LevelType::Success->value]),
             "logsWarning" => $this->logRepository->count(["level" => LevelType::Warning->value]),
             "logsFailed" => $this->logRepository->count(["level" => LevelType::Error->value]),
+            "updatingDevicesCount" => $this->deviceRepository->getUpdatingDevicesCount()
         ]);
     }
 

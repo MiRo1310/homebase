@@ -14,16 +14,21 @@
     {% set lastResourceSync = scheduledJob?.lastRunAt %}
     {% set resourceSyncSuccess = scheduledJob?.success %}
 
-    <div class="grid w-full grid-cols-1 gap-4 text-white sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid w-full grid-cols-1 gap-4 text-white lg:grid-cols-2 2xl:grid-cols-4">
 
         <twig:dashboardCard path="{{ path('devices') }}" icon="server" title="Geräte" key="verwaltete Geräte"
                             value="{{ deviceCount }}">
-            <div class="mt-auto flex flex-wrap gap-2 text-xs">
-                <twig:badge
-                    color="{{ updateCount > 0 ? 'yellow' : 'green' }}">{{ updateCount }} {{ updateCount == 1 ? 'Update' : 'Updates' }}</twig:badge>
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div class="mt-auto flex flex-wrap gap-2 text-xs">
+                    <twig:badge
+                        color="{{ updateCount > 0 ? 'yellow' : 'green' }}">{{ updateCount }} {{ updateCount == 1 ? 'Update' : 'Updates' }}</twig:badge>
 
-                {% if securityCount > 0 %}
-                    <twig:badge color="red">{{ securityCount }} Sicherheit</twig:badge>
+                    {% if securityCount > 0 %}
+                        <twig:badge color="red">{{ securityCount }} Sicherheit</twig:badge>
+                    {% endif %}
+                </div>
+                {% if updatingDevicesCount > 0 %}
+                    <twig:badge color="green">Geräte die upgraden: {{ updatingDevicesCount }}</twig:badge>
                 {% endif %}
             </div>
         </twig:dashboardCard>
