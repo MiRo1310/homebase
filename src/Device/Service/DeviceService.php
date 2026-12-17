@@ -152,7 +152,7 @@ class DeviceService
             $packages = $this->aptUpgradeParser->parseUpdateList($ssh->exec(AptCommand::SIMULATE_UPGRADE));
             $this->logService->add(LevelType::Success, ChannelType::Device, "Device: '" . $device->getName() . "' has " . $packages->getCount() . " Update(s)", $device);
         } catch (\Throwable $exception) {
-            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device);
+            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device, $exception->getTrace());
         } finally {
             $ssh?->disconnect();
 
@@ -186,7 +186,7 @@ class DeviceService
                 . "cat /etc/os-release"                                                     // OS-Release
             ));
         } catch (\Throwable $exception) {
-            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device);
+            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device, $exception->getTrace());
         } finally {
             $ssh?->disconnect();
 

@@ -80,7 +80,9 @@ class ResourceUsageParser
         if ($quota === "max") {
             return $nproc;
         }
-
+        if ((int)$period === 0) {
+            return 0;
+        }
         return (int)$quota / (int)$period;
     }
 

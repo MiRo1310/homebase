@@ -30,7 +30,7 @@ class Log
     #[ORM\Column]
     private string $message;
 
-    /** @var array<string, mixed>|null */
+    /** @var array<string, mixed>|null|list<array<string,mixed>> */
     #[ORM\Column(nullable: true, type: Types::JSON)]
     private ?array $context = null;
 
@@ -106,7 +106,7 @@ class Log
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>|null|list<array<string,mixed>>
      */
     public function getContext(): ?array
     {
@@ -114,7 +114,7 @@ class Log
     }
 
     /**
-     * @param array<string, mixed>|null $context
+     * @param array<string, mixed>|null|list<array<string,mixed>> $context
      */
     public function setContext(?array $context): void
     {

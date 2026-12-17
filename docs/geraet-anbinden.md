@@ -309,7 +309,8 @@ Die Laufzeitgrenzen auf dem Gerät stehen als `AptCommand::REFRESH_PACKAGE_LISTS
 | `sudo: a terminal is required` / `you must have a tty` | `requiretty` ist gesetzt (bei Debian/Ubuntu standardmäßig nicht) |
 | `Could not get lock /var/lib/apt/lists/lock` | ein anderer `apt`-Prozess läuft noch, siehe unten |
 | `syntax error` beim Speichern | Zeile umgebrochen oder `:`/`=` nicht maskiert |
-| SSH fragt nach Passwort | `authorized_keys` fehlt, falscher Schlüssel oder zu offene Rechte auf `~/.ssh` |
+| SSH fragt nach Passwort / `Permission denied (publickey)` | `authorized_keys` fehlt, falscher Schlüssel oder zu offene Rechte auf `~/.ssh` **oder dem Home-Verzeichnis** (darf für Gruppe/andere nicht beschreibbar sein, prüfen mit `ls -ld /home/deviceuser`) |
+| `adduser: command not found` als root | mit `su` oder `su root -` gewechselt, `/usr/sbin` fehlt im `PATH` → `su -` verwenden |
 | Container-Version leer | Image hat kein Label `org.opencontainers.image.version` (Workflow ohne `labels`, oder altes Image) |
 | Anwendung fehlt in der Versionsliste | Container läuft nicht, oder der Container-Name im Code passt nicht zu `docker ps` |
 
