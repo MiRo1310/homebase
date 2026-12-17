@@ -23,9 +23,16 @@
         <a href="{{ path('dashboard') }}">
             <img alt="Logo" src="{{ asset('favicon.svg') }}" class="size-10">
         </a>
+
         <div>
-            <twig:button link="{{ path('app_login') }}">Account</twig:button>
+            <twig:button link="{{ path('app_login') }}" class="relative">Account
+                {% if app.user %}
+                    <span
+                        class="text-green-500 border border-green-500 absolute size-5 p-0.75 right-0 top-0 rounded-full flex items-center justify-center">{{ lucide_icon("check") }}</span>
+                {% endif %}
+            </twig:button>
         </div>
+
     </div>
 </header>
 
