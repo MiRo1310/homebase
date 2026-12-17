@@ -12,4 +12,5 @@ enum ColumnType: string
 
     case LevelBadge = "level-badge";
     case Badge = "badge";
+    case PreCode = "preCode";
 }

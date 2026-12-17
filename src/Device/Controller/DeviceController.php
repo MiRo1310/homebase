@@ -11,11 +11,13 @@ use App\Device\Service\DeviceService;
 use App\Device\Table\DeviceResourcesTable;
 use App\Device\Table\DevicesTable;
 use App\Entity\Device;
+use App\Enum\ChannelType;
+use App\Enum\LevelType;
+use App\Log\Service\LogService;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\Device\DeviceResourcesUpdatesByIdSpecification;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,6 +41,7 @@ class DeviceController extends AppController
         private readonly EntityManagerInterface $entityManager,
         private readonly SshConnection          $sshConnection,
         private readonly DeviceService          $deviceService,
+        private readonly LogService             $logService
 
     )
     {
@@ -101,7 +104,8 @@ class DeviceController extends AppController
             $connected = $ssh->isConnected();
 
             return new JsonResponse($connected ? 'Connection successfully established' : 'Error in connection', $connected ? Response::HTTP_OK : Response::HTTP_FORBIDDEN);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
+            $this->logService->add(LevelType::Error, ChannelType::TestConnection, $e->getMessage(), null, null, $e);
             return new JsonResponse('Error in connection', Response::HTTP_FORBIDDEN);
         } finally {
             $ssh?->disconnect();
@@ -180,7 +184,7 @@ class DeviceController extends AppController
             return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
         }
 
-        $success = $this->deviceService->startDeviceInstall($device) === 0;
+        $success = $this->deviceService->upgradeDevice($device) === 0;
 
         $this->addFlash($success ? "success" : "error", $success ? "Upgrade Prozess wurde erfolgreich angestoßen" : "Es ist ein Fehler beim Starten des UpgradeProzess aufgetreten");
 

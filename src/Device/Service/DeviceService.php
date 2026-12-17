@@ -64,7 +64,7 @@ class DeviceService
     }
 
 
-    public function startDeviceInstall(Device $device): int|null
+    public function upgradeDevice(Device $device): int|null
     {
         if ($device->getUpgradeStartedAt() !== null) {
             return 1;
@@ -80,6 +80,7 @@ class DeviceService
             $this->entityManager->flush();
 
         } catch (\Throwable $exception) {
+            $this->logService->add(LevelType::Error, ChannelType::DeviceUpgrade, $exception->getMessage(), $device, null, $exception);
         } finally {
             return $exitStatus;
         }
@@ -104,6 +105,7 @@ class DeviceService
                 UpgradeStatus::LogMissing => $this->resetUpgradeStarted($device, 1),
             };
         } catch (\Exception $e) {
+            $this->logService->add(LevelType::Error, ChannelType::DeviceUpdateFinished, $e->getMessage(), $device, null, $e);
             return $this->handleRunningStatus($device);
         }
     }
@@ -128,8 +130,8 @@ class DeviceService
 
 
             return $status;
-        } catch (\Exception $e) {
-
+        } catch (\Exception $exception) {
+            $this->logService->add(LevelType::Error, ChannelType::DeviceResetUpgradeStarted, $exception->getMessage(), $device, null, $exception);
             return 1;
         } finally {
             $device->resetUpgradeStarted();
@@ -152,7 +154,7 @@ class DeviceService
             $packages = $this->aptUpgradeParser->parseUpdateList($ssh->exec(AptCommand::SIMULATE_UPGRADE));
             $this->logService->add(LevelType::Success, ChannelType::Device, "Device: '" . $device->getName() . "' has " . $packages->getCount() . " Update(s)", $device);
         } catch (\Throwable $exception) {
-            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device, $exception->getTrace());
+            $this->logService->add(LevelType::Error, ChannelType::DeviceUpdates, $exception->getMessage(), $device, null, $exception);
         } finally {
             $ssh?->disconnect();
 
@@ -186,7 +188,7 @@ class DeviceService
                 . "cat /etc/os-release"                                                     // OS-Release
             ));
         } catch (\Throwable $exception) {
-            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device, $exception->getTrace());
+            $this->logService->add(LevelType::Error, ChannelType::DeviceResource, $exception->getMessage(), $device, null, $exception);
         } finally {
             $ssh?->disconnect();
 
@@ -254,7 +256,7 @@ class DeviceService
                 $this->logService->add(LevelType::Error, ChannelType::Device, "Refreshing device package list for '" . $device->getName() . "'exits with status: " . $ssh->getExitStatus() . "***" . " Error: " . $exec, $device);
             }
         } catch (\Throwable $exception) {
-            $this->logService->add(LevelType::Error, ChannelType::Device, $exception->getMessage(), $device);
+            $this->logService->add(LevelType::Error, ChannelType::DevicePackageList, $exception->getMessage(), $device, null, $exception);
         } finally {
             $ssh?->disconnect();
 

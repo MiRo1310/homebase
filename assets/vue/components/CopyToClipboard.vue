@@ -15,5 +15,5 @@ const copyToClipboard = (): void => {
 
 <template>
     <span v-html="originHtml"/>
-    <Copy class="absolute size-5 right-0 hidden group-hover:inline cursor-pointer" @click="copyToClipboard"/>
+    <Copy class="absolute size-5 right-0 top-0 hidden group-hover:inline cursor-pointer" @click="copyToClipboard"/>
 </template>

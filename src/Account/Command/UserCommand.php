@@ -44,6 +44,7 @@ class UserCommand
             $output->writeln("User successfully created");
             return Command::SUCCESS;
         } catch (\Exception $e) {
+            $output->writeln('<error>' . $e->getMessage() . '</error>');
             return Command::FAILURE;
         }
     }
