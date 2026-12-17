@@ -26,19 +26,19 @@ use Webmozart\Assert\Assert;
 
 class DeviceController extends AppController
 {
-    public const CSRF_UPDATE = 'device-update-frontend-';
-    public const CSRF_UPGRADE = 'device-upgrade-';
-    public const CSRF_UPGRADE_STATUS = 'device-upgrade-status-';
-    public const CSRF_TEST_CONNECTION = 'test-connection';
-    public const CSRF_DELETE = 'delete-device-';
-    public const CSRF_ACTIVE_STATE = 'device-active-state-';
+    public const string CSRF_UPDATE = 'device-update-frontend-';
+    public const string CSRF_UPGRADE = 'device-upgrade-';
+    public const string CSRF_UPGRADE_STATUS = 'device-upgrade-status-';
+    public const string CSRF_TEST_CONNECTION = 'test-connection';
+    public const string CSRF_DELETE = 'delete-device-';
+    public const string CSRF_ACTIVE_STATE = 'device-active-state-';
 
 
     public function __construct(
-        private DeviceRepository       $deviceRepository,
-        private EntityManagerInterface $entityManager,
-        private readonly SshConnection $sshConnection,
-        private DeviceService          $deviceService,
+        private readonly DeviceRepository       $deviceRepository,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly SshConnection          $sshConnection,
+        private readonly DeviceService          $deviceService,
 
     )
     {
@@ -75,6 +75,11 @@ class DeviceController extends AppController
 
         if ($device === null) {
             $this->addFlash('error', 'Gerät wurde nicht gefunden.');
+            return $this->redirectToRoute('devices');
+        }
+
+        if (!$device->isActive()) {
+            $this->addFlash('error', 'Action kann nicht durchgeführt werden. Das Gerät ist nicht aktiv.');
             return $this->redirectToRoute('devices');
         }
 
@@ -256,7 +261,20 @@ class DeviceController extends AppController
 
             return ["redirect" => $this->redirectToRoute('devices'), "device" => null];
         }
+        $inactive = $this->handleInactiveDevice($device);
+        if ($inactive !== null) {
+            return ["redirect" => $this->redirectToRoute('devices'), "device" => null];
+        }
 
         return ["device" => $device, "redirect" => null];
+    }
+
+    private function handleInactiveDevice(Device $device): Response|null
+    {
+        if (!$device->isActive()) {
+            $this->addFlash('error', 'Action kann nicht durchgeführt werden. Das Gerät ist nicht aktiv.');
+            return $this->redirectToRoute('devices');
+        }
+        return null;
     }
 }
