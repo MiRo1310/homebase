@@ -82,11 +82,6 @@ class DeviceController extends AppController
             return $this->redirectToRoute('devices');
         }
 
-        if (!$device->isActive()) {
-            $this->addFlash('error', 'Action kann nicht durchgeführt werden. Das Gerät ist nicht aktiv.');
-            return $this->redirectToRoute('devices');
-        }
-
         return $this->buildForm($request, $device, false);
     }
 
@@ -212,7 +207,7 @@ class DeviceController extends AppController
     #[Route('/device/toggle-active/{id}', name: 'device_toggle_active', methods: ["POST"])]
     public function deviceToggleActive(Request $request, string $id): Response
     {
-        $response = $this->findDeviceOrRedirect($id, $request, self::CSRF_ACTIVE_STATE);
+        $response = $this->findDeviceOrRedirect($id, $request, self::CSRF_ACTIVE_STATE, true);
 
         if ($response["redirect"] !== null) {
             return $response["redirect"];
@@ -241,7 +236,7 @@ class DeviceController extends AppController
 
             $this->addFlash("success", $new ? "Gerät wurde hinzugefügt" : "Gerät erfolgreich aktualisiert");
 
-            return $this->redirectToRoute("devices");
+            return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
         }
         $title = $new ? "Neues Gerät hinzufügen" : "Gerät bearbeiten";
 
@@ -252,9 +247,10 @@ class DeviceController extends AppController
      * @param string $id
      * @param Request $request
      * @param string $token
+     * @param bool $forInactiveDevice
      * @return array{device:null, redirect:RedirectResponse}|array{device:Device, redirect:null}
      */
-    private function findDeviceOrRedirect(string $id, Request $request, string $token): array
+    private function findDeviceOrRedirect(string $id, Request $request, string $token, bool $forInactiveDevice = false): array
     {
         if (!$this->hasValidToken($request, $token . $id)) {
             return ["redirect" => $this->redirectToRoute('device_details', ["id" => $id]), "device" => null];
@@ -266,9 +262,11 @@ class DeviceController extends AppController
 
             return ["redirect" => $this->redirectToRoute('devices'), "device" => null];
         }
-        $inactive = $this->handleInactiveDevice($device);
-        if ($inactive !== null) {
-            return ["redirect" => $this->redirectToRoute('devices'), "device" => null];
+        if (!$forInactiveDevice) {
+            $inactive = $this->handleInactiveDevice($device);
+            if ($inactive !== null) {
+                return ["redirect" => $this->redirectToRoute('devices'), "device" => null];
+            }
         }
 
         return ["device" => $device, "redirect" => null];

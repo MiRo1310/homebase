@@ -22,7 +22,7 @@ class DeviceType extends AbstractType
             ->add("host", TextType::class, ['empty_data' => '', "label" => "Host"])
             ->add("port", IntegerType::class, ['empty_data' => '22'])
             ->add("username", TextType::class, ['empty_data' => '', "label" => "Benutzername"])
-            ->add("active", CheckboxType::class, ['empty_data' => true, "label" => "Aktiv"]);
+            ->add("active", CheckboxType::class, ["label" => "Aktiv"]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void
