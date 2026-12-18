@@ -29,7 +29,8 @@ class Schedule implements ScheduleProviderInterface
             ->add($this->schedule('0 23 * * *', CommandType::DeviceRefreshPackageList->value))
             ->add($this->schedule('0 * * * *', CommandType::RefreshReleases->value))
             ->add($this->schedule('*/5 * * * *', CommandType::CheckInstallFinished->value))
-            ->add($this->schedule('0 2 * * *', CommandType::RemoveExpiredLogs->value));
+            ->add($this->schedule('0 2 * * *', CommandType::RemoveExpiredLogs->value))
+            ->add($this->schedule('0 5 * * *', CommandType::EndOfLifeForAllDevices->value));
     }
 
     private function schedule(string $expression, string $command): RecurringMessage

@@ -27,4 +27,14 @@ class DeviceResourceRepository extends SpecificationRepository
 
         return $avg > 0 ? ((int)($avg * 100)) / 100 : null;
     }
+
+    /** @return array<string> */
+    public function findDistinctOsIds(): array
+    {
+        return $this->createQueryBuilder('r')
+            ->select('DISTINCT r.osId')
+            ->andWhere('r.osId IS NOT NULL')
+            ->getQuery()
+            ->getSingleColumnResult();
+    }
 }

@@ -18,4 +18,5 @@ enum CommandType: string
     case RemoveExpiredLogs = "app:logs:expired-remove";
 
     case EndOfLife = "app:end-of-life";
+    case EndOfLifeForAllDevices = "app:end-of-life:all-devices";
 }

@@ -34,6 +34,24 @@ class OsVersionSupport
     #[ORM\Column]
     private bool $isLts;
 
+    public function __construct(
+        string              $osId,
+        string              $name,
+        bool                $isLts,
+        \DateTimeImmutable  $releaseDate,
+        ?\DateTimeImmutable $eolFrom = null,
+        ?string             $codeName = null
+
+    )
+    {
+        $this->setName($name);
+        $this->setOsId($osId);
+        $this->setIsLts($isLts);
+        $this->setReleaseDate($releaseDate);
+        $this->setEolFrom($eolFrom);
+        $this->setCodeName($codeName);
+    }
+
     /**
      * @return string
      */
@@ -109,9 +127,9 @@ class OsVersionSupport
     }
 
     /**
-     * @param \DateTimeImmutable $eolFrom
+     * @param ?\DateTimeImmutable $eolFrom
      */
-    public function setEolFrom(\DateTimeImmutable $eolFrom): void
+    public function setEolFrom(?\DateTimeImmutable $eolFrom): void
     {
         $this->eolFrom = $eolFrom;
     }
