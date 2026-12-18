@@ -3,7 +3,7 @@
 namespace App\Log\Command;
 
 use App\Repository\Log\LogRepository;
-use App\ScheduledJob\Enum\ScheduledCommandType;
+use App\ScheduledJob\Enum\CommandType;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -18,7 +18,7 @@ class LogCommand
 
     const int EXPIRED_IN_DAYS = 30;
 
-    #[AsCommand(ScheduledCommandType::RemoveExpiredLogs->value, description: "Removes expired logs")]
+    #[AsCommand(CommandType::RemoveExpiredLogs->value, description: "Removes expired logs")]
     public function removeExpiredLogs(OutputInterface $output): int
     {
         $count = $this->logRepository->removeExpiredLogs(self::EXPIRED_IN_DAYS);

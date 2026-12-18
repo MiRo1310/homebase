@@ -30,3 +30,5 @@ yarn-error.log
 
 # privater SSH-Key neben compose.prod.yaml (nur auf dem Docker-Host)
 /ssh_key
+
+/config/reference.php

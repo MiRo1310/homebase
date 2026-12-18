@@ -5,7 +5,7 @@ namespace App\ScheduledJob\Service;
 use App\Entity\ScheduledJob;
 use App\Repository\ScheduledJob\ScheduledJobRepository;
 use App\Repository\ScheduledJob\ScheduleJobByNameSpecification;
-use App\ScheduledJob\Enum\ScheduledCommandType;
+use App\ScheduledJob\Enum\CommandType;
 use Doctrine\ORM\EntityManagerInterface;
 
 readonly class ScheduledJobService
@@ -36,7 +36,7 @@ readonly class ScheduledJobService
         return $job;
     }
 
-    public function getScheduledJobByName(ScheduledCommandType $jobType): ScheduledJob|null
+    public function getScheduledJobByName(CommandType $jobType): ScheduledJob|null
     {
         return $this->scheduledJobRepository->findOneBySpecification(new ScheduleJobByNameSpecification($jobType->value));
     }

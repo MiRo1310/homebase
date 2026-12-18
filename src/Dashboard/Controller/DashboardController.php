@@ -15,7 +15,7 @@ use App\Repository\Device\DeviceUpdateRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
 use App\Repository\Log\LogRepository;
 use App\Repository\ScheduledJob\ScheduledJobRepository;
-use App\ScheduledJob\Enum\ScheduledCommandType;
+use App\ScheduledJob\Enum\CommandType;
 use App\ScheduledJob\Service\ScheduledJobService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,7 +43,7 @@ class DashboardController extends AppController
 
         return $this->render('dashboard/dashboard.html.twig', [
             "devicesTable" => new DeviceResourcesTable($devices, TableState::fromRequest($request)),
-            "scheduledJob" => $this->scheduledJobService->getScheduledJobByName(ScheduledCommandType::DeviceSyncResource),
+            "scheduledJob" => $this->scheduledJobService->getScheduledJobByName(CommandType::DeviceSyncResource),
             "scheduledJobsCount" => $this->scheduledJobRepository->count(),
             "scheduledJobsFailed" => $this->scheduledJobRepository->count(["success" => false]),
             "scheduledJobsSucceeded" => $this->scheduledJobRepository->count(["success" => true]),

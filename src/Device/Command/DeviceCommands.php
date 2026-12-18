@@ -7,7 +7,7 @@ use App\Entity\Device;
 use App\Repository\Device\DeviceByDeviceNameSpecification;
 use App\Repository\Device\DeviceInUpdateProcessSpecification;
 use App\Repository\Device\DeviceRepository;
-use App\ScheduledJob\Enum\ScheduledCommandType;
+use App\ScheduledJob\Enum\CommandType;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -23,7 +23,7 @@ readonly class DeviceCommands
     {
     }
 
-    #[AsCommand(ScheduledCommandType::DeviceSyncUpdate->value, description: 'Sync update info for devices')]
+    #[AsCommand(CommandType::DeviceSyncUpdate->value, description: 'Sync update info for devices')]
     public function syncDeviceUpdates(
         OutputInterface                    $output,
         #[Argument('Device name')] ?string $deviceName = null,
@@ -32,7 +32,7 @@ readonly class DeviceCommands
         return $this->runCommandForDevices($output, $deviceName, "Updating devices...", $this->deviceService->syncDeviceUpdates(...));
     }
 
-    #[AsCommand(ScheduledCommandType::DeviceSyncResource->value, description: 'Sync device status values')]
+    #[AsCommand(CommandType::DeviceSyncResource->value, description: 'Sync device status values')]
     public function syncResourceUsage(
         OutputInterface                    $output,
         #[Argument('Device name')] ?string $deviceName = null,
@@ -41,7 +41,7 @@ readonly class DeviceCommands
         return $this->runCommandForDevices($output, $deviceName, "Getting device status...", $this->deviceService->syncDeviceResourceUsage(...));
     }
 
-    #[AsCommand(ScheduledCommandType::DeviceRefreshPackageList->value, description: 'Refresh package lists for devices')]
+    #[AsCommand(CommandType::DeviceRefreshPackageList->value, description: 'Refresh package lists for devices')]
     public function refreshPackageLists(
         OutputInterface                    $output,
         #[Argument('Device name')] ?string $deviceName = null,
@@ -50,7 +50,7 @@ readonly class DeviceCommands
         return $this->runCommandForDevices($output, $deviceName, "Getting device package lists...", $this->deviceService->refreshPackageListsForDevice(...));
     }
 
-    #[AsCommand(ScheduledCommandType::InstallDevicePackages->value, description: 'Installs the device packages')]
+    #[AsCommand(CommandType::InstallDevicePackages->value, description: 'Installs the device packages')]
     public function installPackages(
         OutputInterface                   $output,
         #[Argument('Device name')] string $deviceName,
@@ -73,7 +73,7 @@ readonly class DeviceCommands
         return $success ? Command::SUCCESS : Command::FAILURE;
     }
 
-    #[AsCommand(ScheduledCommandType::CheckInstallFinished->value, description: 'Checks if installation has finished')]
+    #[AsCommand(CommandType::CheckInstallFinished->value, description: 'Checks if installation has finished')]
     public function watch(
         OutputInterface $output,
     ): int
