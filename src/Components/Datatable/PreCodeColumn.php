@@ -27,20 +27,10 @@ class PreCodeColumn extends Column
         return ColumnType::PreCode;
     }
 
-    /** @param T $row */
-    public function render(object $row): string
-    {
-        $value = ($this->value)($row);
-
-        return (string)$value;
-    }
-
-
-    /**
-     * @param T $row
-     * @return array<string, string>|null
+    /** @param T $row
+     * @return array<string, string>
      */
-    public function renderComponentValues(object $row): array|null
+    public function render(object $row): array
     {
         $value = ($this->value)($row);
 

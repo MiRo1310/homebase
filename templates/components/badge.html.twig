@@ -10,7 +10,7 @@
 {% set show = show ?? true %}
 
 <span
-    class="rounded-full px-2 py-1 text-xs {{ colors[color] ?? colors.neutral }} {% if show === false %} hidden {% endif %}  ">
+    class="rounded-full px-2 py-0.75 text-xs {{ colors[color] ?? colors.neutral }} {% if show === false %} hidden {% endif %}  ">
     {% if componentValue is not null %}
         {{ componentValue }}
     {% else %}

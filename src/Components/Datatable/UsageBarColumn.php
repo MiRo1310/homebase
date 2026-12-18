@@ -21,8 +21,10 @@ class UsageBarColumn extends Column
         parent::__construct($label, $align, $key);
     }
 
-    /** @param T $row */
-    public function render(object $row): string
+    /** @param T $row
+     * @return array<string, string>
+     * */
+    public function render(object $row): array
     {
         $usage = ($this->value)($row);
 
@@ -31,18 +33,10 @@ class UsageBarColumn extends Column
 
         $percent = $max > 0 ? $current / $max : 0;
 
-        return number_format($percent * 100, 2, '.', '');
+        return ["value" => number_format($percent * 100, 2, '.', '')];
     }
 
-    /** @param T $row
-     * @return array<string, string>
-     * */
-    public function renderComponentValues(object $row): array
-    {
-        return ["value" => $this->render($row)];
-    }
-
-    public function renderComponent(): ?ColumnType
+    public function renderComponent(): ColumnType
     {
         return ColumnType::UsageBar;
     }

@@ -30,21 +30,15 @@ class IconButtonColumn extends Column
         return ColumnType::IconButton;
     }
 
-    /** @param T $row */
-    public function render(object $row): string
-    {
-        $value = ($this->value)($row);
-
-        return (string)$value;
-    }
-
     /**
      * @param T $row
      * @return array<string, string|int|null>
      */
-    public function renderComponentValues(object $row): array
+    public function render(object $row): array
     {
-        return ["route" => $this->route, 'icon' => $this->icon, "params" => ($this->params)($row), "variant" => "ghost", "iconSize" => 16, "color" => $this->color];
+        $value = ($this->value)($row);
+
+        return ["route" => $this->route, 'icon' => $this->icon, "params" => ($this->params)($row), "variant" => "ghost", "iconSize" => 16, "color" => $this->color, "class" => "h-4", "value" => (string)$value];
     }
 
     public function getTdClasses(): string

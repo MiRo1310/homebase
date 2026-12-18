@@ -28,19 +28,10 @@ class LevelColumn extends Column
         return ColumnType::LevelBadge;
     }
 
-    /** @param T $row */
-    public function render(object $row): string
-    {
-        $level = ($this->value)($row);
-        return $level->value;
-    }
-
-
-    /**
-     * @param T $row
-     * @return array<string, string|LevelType>|null
-     */
-    public function renderComponentValues(object $row): array|null
+    /** @param T $row
+     * @return array<string,LevelType>
+     * */
+    public function render(object $row): array
     {
         return ["level" => ($this->value)($row)];
     }

@@ -30,11 +30,13 @@
                             <twig:Table:ColumnVisibility>
                                 <twig:Table:TD align="{{ column.align }}" class="{{ column.tdClasses }}">
                                     {% if column.renderComponent() %}
-                                        {{ include('components/' ~ column.renderComponent().value ~ '.html.twig', { ...column.renderComponentValues(row) }) }}
+                                        <div class="min-h-6 flex items-center">
+                                            {{ include('components/' ~ column.renderComponent().value ~ '.html.twig', { ...column.render(row) }) }}
+                                        </div>
                                     {% else %}
                                         <div
-                                            class="text-xs flex items-center gap-2 relative group w-full pr-8" {{ vue_component("CopyToClipboard", {'value': column.render(row) }) }} >
-                                            {{ column.render(row) }}
+                                            class="text-xs flex items-center min-h-6 gap-2 relative group w-full pr-8" {{ vue_component("CopyToClipboard", {'value': column.render(row).value }) }} >
+                                            {{ column.render(row).value }}
                                         </div>
                                     {% endif %}
                                 </twig:Table:TD>

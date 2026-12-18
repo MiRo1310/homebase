@@ -27,25 +27,18 @@ class TextColumn extends Column
         return null;
     }
 
-    /** @param T $row */
-    public function render(object $row): string
+
+    /** @param T $row
+     * @return array<string, string>
+     * */
+    public function render(object $row): array
     {
         $value = ($this->value)($row);
 
         if ($value instanceof (\DateTimeImmutable::class)) {
-            return $value->format("d.m.y H:i:s");
+            return ["value" => $value->format("d.m.y H:i:s")];
         }
 
-        return (string)$value;
-    }
-
-
-    /**
-     * @param T $row
-     * @return array<string, string>|null
-     */
-    public function renderComponentValues(object $row): array|null
-    {
-        return null;
+        return ["value" => (string)$value];
     }
 }

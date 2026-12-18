@@ -27,21 +27,13 @@ class ButtonColumn extends Column
         return ColumnType::Button;
     }
 
-    /** @param T $row */
-    public function render(object $row): string
+    /** @param T $row
+     * @return array<string, string>
+     * */
+    public function render(object $row): array
     {
         $value = ($this->value)($row);
 
-        return (string)$value;
-    }
-
-
-    /**
-     * @param T $row
-     * @return array<string, string>|null
-     */
-    public function renderComponentValues(object $row): array|null
-    {
-        return null;
+        return ["value" => (string)$value];
     }
 }
