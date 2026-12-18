@@ -18,7 +18,7 @@ abstract class Column
 
     /**
      * @param T $row
-     * @return array<string, string|bool|\DateTimeImmutable|int|float|LevelType>|null
+     * @return array<string, string|bool|\DateTimeImmutable|int|float|LevelType|Badge>|null
      */
     abstract public function render(object $row): array|null;
 
