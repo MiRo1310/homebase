@@ -27,19 +27,12 @@ class BoolColumn extends Column
         return ColumnType::BoolIcon;
     }
 
-    /** @param T $row */
-    public function render(object $row): bool
-    {
-        return ($this->value)($row) ?? false;
-
-    }
-
-    /**
-     * @param T $row
-     * @return array<string, bool>|null
+    /** @param T $row
+     * @return array<string, bool>     *
      */
-    public function renderComponentValues(object $row): array|null
+    public function render(object $row): array
     {
-        return ["value" => $this->render($row)];
+        return ["value" => ($this->value)($row) ?? false];
+
     }
 }

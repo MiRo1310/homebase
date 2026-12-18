@@ -32,18 +32,10 @@ class BadgeColumn extends Column
         return ColumnType::Badge;
     }
 
-    /** @param T $row */
-    public function render(object $row): string
-    {
-        return "";
-    }
-
-
-    /**
-     * @param T $row
-     * @return array<string, string|bool|int>|null
-     */
-    public function renderComponentValues(object $row): array|null
+    /** @param T $row
+     * @return array<string, string|bool|int>
+     * */
+    public function render(object $row): array
     {
         $value = ($this->value)($row);
 
@@ -53,6 +45,4 @@ class BadgeColumn extends Column
             "componentValue" => $this->columnValue . ($this->hideValue || $value instanceof \DateTimeImmutable ? "" : (string)($value ?? "-")),
             "show" => $value !== null && $value !== "" && !$hideOnNull];
     }
-
-
 }

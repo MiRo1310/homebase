@@ -3,6 +3,7 @@
 namespace App\Components\Datatable;
 
 use App\Enum\ColumnType;
+use App\Enum\LevelType;
 
 /** @template T of object */
 abstract class Column
@@ -15,16 +16,14 @@ abstract class Column
     {
     }
 
-    /** @param T $row */
-    abstract public function render(object $row): string|bool;
+    /**
+     * @param T $row
+     * @return array<string, string|bool|\DateTimeImmutable|int|float|LevelType>|null
+     */
+    abstract public function render(object $row): array|null;
 
     abstract public function renderComponent(): ?ColumnType;
 
-    /**
-     * @param T $row
-     * @return array<string, string>|null
-     */
-    abstract public function renderComponentValues(object $row): array|null;
 
     public function getTdClasses(): string
     {

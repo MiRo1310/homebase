@@ -6,7 +6,9 @@
 {% set iconSize = iconSize|default(24) %}
 {% set disabled = disabled ?? false %}
 {% set color = color|default(constant('App\\Enum\\ColorType::Neutral').value) %}
+
 <twig:button variant="{{ variant }}" size="icon" link="{{ link }}" route="{{ route }}" params="{{ params }}"
+             class="{{ class|default }}"
              disabled="{{ disabled }}">
     {% if icon %} <span class="{{ color }}">{{ lucide_icon(icon, iconSize) }}</span>{% endif %}
 </twig:button>
