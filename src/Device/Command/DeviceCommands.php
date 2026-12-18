@@ -132,7 +132,7 @@ readonly class DeviceCommands
     private function isDeviceInactive(OutputInterface $output, Device $device): bool
     {
         if ($device->isActive() === false) {
-            $output->writeln("Devices is not active");
+            $output->writeln("Device is not active: " . $device->getName());
             return true;
         }
         return false;

@@ -72,9 +72,47 @@ class DeviceResource
     #[ORM\Column]
     private int $uptimeSeconds;
 
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $osVersionId = null;
+
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $osId = null;
+
     public function __construct(Device $device)
     {
         $this->device = $device;
+    }
+
+    /**
+     * @param string|null $osId
+     */
+    public function setOsId(?string $osId): void
+    {
+        $this->osId = $osId;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getOsId(): ?string
+    {
+        return $this->osId;
+    }
+
+    /**
+     * @param string|null $osVersionId
+     */
+    public function setOsVersionId(?string $osVersionId): void
+    {
+        $this->osVersionId = $osVersionId;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getOsVersionId(): ?string
+    {
+        return $this->osVersionId;
     }
 
     public function setMemTotal(?int $memTotal): void

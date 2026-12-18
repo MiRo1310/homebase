@@ -34,7 +34,7 @@ class ResourceUsageParser
     {
         $values = [];
 
-        foreach (["PRETTY_NAME", "NAME", "VERSION", "VERSION_CODENAME"] as $name) {
+        foreach (["PRETTY_NAME", "NAME", "VERSION", "VERSION_CODENAME", "VERSION_ID", "ID"] as $name) {
             $filteredRows = array_values(array_filter($list, fn(string $row) => str_starts_with($row, $name . "=")));
             $values[$name] = trim(str_replace([$name . "=", '"'], "", $filteredRows[0]));
         }
@@ -43,7 +43,10 @@ class ResourceUsageParser
             prettyName: $values["PRETTY_NAME"],
             name: $values["NAME"],
             version: $values["VERSION"],
-            versionCodeName: $values["VERSION_CODENAME"]);
+            versionCodeName: $values["VERSION_CODENAME"],
+            versionId: $values["VERSION_ID"],
+            id: $values["ID"],
+        );
     }
 
     /**
