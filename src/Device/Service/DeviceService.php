@@ -222,6 +222,8 @@ class DeviceService
         $entity->setOsPrettyName($resource->osRelease->prettyName);
         $entity->setOsVersion($resource->osRelease->version);
         $entity->setOsVersionCodenName($resource->osRelease->versionCodeName);
+        $entity->setOsVersionId($resource->osRelease->versionId);
+        $entity->setOsId($resource->osRelease->id);
 
         $entity->setCores($resource->cpuUsage->cores);
         $entity->setCpuUsagePercent($resource->cpuUsage->getUsagePercent());
