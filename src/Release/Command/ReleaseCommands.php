@@ -3,7 +3,7 @@
 namespace App\Release\Command;
 
 use App\Release\Service\ReleaseService;
-use App\ScheduledJob\Enum\ScheduledCommandType;
+use App\ScheduledJob\Enum\CommandType;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -18,7 +18,7 @@ class ReleaseCommands
     {
     }
 
-    #[AsCommand(ScheduledCommandType::RefreshReleases->value, description: 'Sync update info for devices')]
+    #[AsCommand(CommandType::RefreshReleases->value, description: 'Sync update info for devices')]
     public function refreshReleases(
         OutputInterface $output,
     ): int
@@ -31,7 +31,7 @@ class ReleaseCommands
         return $success ? Command::SUCCESS : Command::FAILURE;
     }
 
-    #[AsCommand(ScheduledCommandType::ApplicationUpdate->value, description: 'Download and update application with new image')]
+    #[AsCommand(CommandType::ApplicationUpdate->value, description: 'Download and update application with new image')]
     public function applicationUpdate(
         OutputInterface                        $output,
         #[Argument('Application name')] string $applicationName,

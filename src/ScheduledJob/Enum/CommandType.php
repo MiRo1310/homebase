@@ -2,7 +2,7 @@
 
 namespace App\ScheduledJob\Enum;
 
-enum ScheduledCommandType: string
+enum CommandType: string
 {
     case DeviceSyncUpdate = "app:device:sync-updates";
     case DeviceSyncResource = 'app:device:sync-resource';
@@ -16,4 +16,6 @@ enum ScheduledCommandType: string
 
     case CheckInstallFinished = "app:device:install:finished";
     case RemoveExpiredLogs = "app:logs:expired-remove";
+
+    case EndOfLife = "app:end-of-life";
 }
