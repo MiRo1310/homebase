@@ -11,6 +11,7 @@ use App\Device\Form\DeviceType;
 use App\Device\Service\DeviceService;
 use App\Device\Table\DeviceResourcesTable;
 use App\Device\Table\DevicesTable;
+use App\EndOfLife\Service\EndOfLifeClientService;
 use App\Entity\Device;
 use App\Enum\ChannelType;
 use App\Enum\LevelType;
@@ -42,7 +43,8 @@ class DeviceController extends AppController
         private readonly EntityManagerInterface $entityManager,
         private readonly SshConnection          $sshConnection,
         private readonly DeviceService          $deviceService,
-        private readonly LogService             $logService
+        private readonly LogService             $logService,
+        private readonly EndOfLifeClientService $endOfLifeClientService
 
     )
     {
@@ -54,7 +56,8 @@ class DeviceController extends AppController
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
 
-        return $this->render('device/devices.html.twig', ["devicesTable" => new DevicesTable($devices, TableState::fromRequest($request))]);
+        $deviceTable = new DevicesTable($devices, TableState::fromRequest($request), $this->endOfLifeClientService->statusForDevices($devices));
+        return $this->render('device/devices.html.twig', ["devicesTable" => $deviceTable]);
     }
 
     #[Route('/device-resources', name: 'device_resources')]

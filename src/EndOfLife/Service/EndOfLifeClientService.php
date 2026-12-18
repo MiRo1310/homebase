@@ -2,6 +2,8 @@
 
 namespace App\EndOfLife\Service;
 
+use App\EndOfLife\DeviceStatus;
+use App\Entity\Device;
 use App\Entity\OsVersionSupport;
 use App\Enum\ChannelType;
 use App\Enum\LevelType;
@@ -73,5 +75,45 @@ class EndOfLifeClientService
         foreach ($osIds as $osId) {
             $this->updateEolByOsId($osId);
         }
+    }
+
+    /**
+     * @param Device[] $devices
+     * @return array<string, DeviceStatus>
+     */
+    public function statusForDevices(array $devices): array
+    {
+        $versions = $this->osVersionSupportRepository->findBy([], ["releaseDate" => "DESC"]);
+        /** @var array<string, DeviceStatus> $statuses */
+        $statuses = [];
+        foreach ($devices as $device) {
+            $statuses[$device->getName()] = new DeviceStatus($this->getOsVersionForDevice($device, $versions, false), $this->getOsVersionForDevice($device, $versions));
+        }
+        return $statuses;
+    }
+
+    /**
+     * @param Device $device
+     * @param array<OsVersionSupport> $versions
+     * @param bool $current
+     * @return OsVersionSupport|null
+     */
+    private function getOsVersionForDevice(Device $device, array $versions, bool $current = true): OsVersionSupport|null
+    {
+        $deviceResource = $device->getResource();
+
+        if (!$deviceResource) {
+            return null;
+        }
+
+        $list = array_values($current ?
+            array_filter($versions, fn(OsVersionSupport $version) => $version->getOsId() === $deviceResource->getOsId() && $version->getName() === $deviceResource->getOsVersionId()) :
+            array_filter($versions, fn(OsVersionSupport $version) => $version->getOsId() === $deviceResource->getOsId()));
+
+        if (count($list) > 0) {
+            return $list[0];
+        }
+
+        return null;
     }
 }
