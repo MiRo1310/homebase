@@ -16,9 +16,10 @@ class PreCodeColumn extends Column
         string           $label,
         private \Closure $value,
         string           $align = 'left',
+        ?string          $key = null
     )
     {
-        parent::__construct($label, $align);
+        parent::__construct($label, $align, $key);
     }
 
     public function renderComponent(): ?ColumnType

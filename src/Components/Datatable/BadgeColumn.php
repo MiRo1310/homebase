@@ -21,9 +21,10 @@ class BadgeColumn extends Column
         private bool      $hideValue = false,
         private bool      $hideOnZero = true,
         string            $align = 'left',
+        ?string           $key = null,
     )
     {
-        parent::__construct($label, $align);
+        parent::__construct($label, $align, $key);
     }
 
     public function renderComponent(): ?ColumnType

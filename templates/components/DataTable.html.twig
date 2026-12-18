@@ -1,13 +1,23 @@
 {% set table = table|default([]) %}
+
 <div class="max-w-full overflow-auto">
     <p class="p-2 text-white">{{ table.tableHeader() }}</p>
+
+    <div>
+        <div class="text-white min-h-10">
+            <span {{ vue_component("ColumnVisibility", {visibleColumns :table.visibleColumns, columns:table.columns}) }}></span>
+        </div>
+    </div>
+
     <twig:Table>
         <twig:Table:THead>
             <twig:Table:TR>
                 {% for column in table.columns %}
-                    <twig:Table:TH align="{{ column.align }}" class="{{ column.thClasses }}">
-                        {{ column.label }}
-                    </twig:Table:TH>
+                    <twig:Table:ColumnVisibility>
+                        <twig:Table:TH align="{{ column.align }}" class="{{ column.thClasses }}">
+                            {{ column.label }}
+                        </twig:Table:TH>
+                    </twig:Table:ColumnVisibility>
                 {% endfor %}
             </twig:Table:TR>
         </twig:Table:THead>
@@ -17,16 +27,18 @@
                 {% for row in table.rows %}
                     <twig:Table:TR>
                         {% for column in table.columns %}
-                            <twig:Table:TD align="{{ column.align }}" class="{{ column.tdClasses }}">
-                                {% if column.renderComponent() %}
-                                    {{ include('components/' ~ column.renderComponent().value ~ '.html.twig', { ...column.renderComponentValues(row) }) }}
-                                {% else %}
-                                    <div
-                                        class="text-xs flex items-center gap-2 relative group w-full pr-8" {{ vue_component("CopyToClipboard", {'value': column.render(row) }) }} >
-                                        {{ column.render(row) }}
-                                    </div>
-                                {% endif %}
-                            </twig:Table:TD>
+                            <twig:Table:ColumnVisibility>
+                                <twig:Table:TD align="{{ column.align }}" class="{{ column.tdClasses }}">
+                                    {% if column.renderComponent() %}
+                                        {{ include('components/' ~ column.renderComponent().value ~ '.html.twig', { ...column.renderComponentValues(row) }) }}
+                                    {% else %}
+                                        <div
+                                            class="text-xs flex items-center gap-2 relative group w-full pr-8" {{ vue_component("CopyToClipboard", {'value': column.render(row) }) }} >
+                                            {{ column.render(row) }}
+                                        </div>
+                                    {% endif %}
+                                </twig:Table:TD>
+                            </twig:Table:ColumnVisibility>
                         {% endfor %}
                     </twig:Table:TR>
                 {% endfor %}

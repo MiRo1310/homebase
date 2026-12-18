@@ -15,9 +15,10 @@ class UsageBarColumn extends Column
         string                    $label,
         private readonly \Closure $value,
         string                    $align = 'left',
+        ?string                   $key = null,
     )
     {
-        parent::__construct($label, $align);
+        parent::__construct($label, $align, $key);
     }
 
     /** @param T $row */
