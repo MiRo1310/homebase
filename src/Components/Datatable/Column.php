@@ -8,8 +8,9 @@ use App\Enum\ColumnType;
 abstract class Column
 {
     public function __construct(
-        public string $label,
-        public string $align = 'left',
+        public string  $label,
+        public string  $align = 'left',
+        public ?string $key = null
     )
     {
     }
@@ -34,6 +35,4 @@ abstract class Column
     {
         return "";
     }
-
-
 }

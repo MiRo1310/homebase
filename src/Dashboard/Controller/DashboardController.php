@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Dashboard\Controller;
 
 use App\AppController;
+use App\Components\Datatable\TableState;
 use App\Device\Table\DeviceResourcesTable;
 use App\Entity\Device;
 use App\Enum\LevelType;
@@ -16,6 +17,7 @@ use App\Repository\Log\LogRepository;
 use App\Repository\ScheduledJob\ScheduledJobRepository;
 use App\ScheduledJob\Enum\ScheduledCommandType;
 use App\ScheduledJob\Service\ScheduledJobService;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -34,13 +36,13 @@ class DashboardController extends AppController
     }
 
     #[Route('/', name: 'dashboard')]
-    public function index(): Response
+    public function index(Request $request): Response
     {
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
 
         return $this->render('dashboard/dashboard.html.twig', [
-            "devicesTable" => new DeviceResourcesTable($devices),
+            "devicesTable" => new DeviceResourcesTable($devices, TableState::fromRequest($request)),
             "scheduledJob" => $this->scheduledJobService->getScheduledJobByName(ScheduledCommandType::DeviceSyncResource),
             "scheduledJobsCount" => $this->scheduledJobRepository->count(),
             "scheduledJobsFailed" => $this->scheduledJobRepository->count(["success" => false]),

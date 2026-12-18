@@ -1,0 +1,4 @@
+{% if (table.visibleColumns[column.key] ?? null) is null or  table.visibleColumns[column.key] === true %}
+
+    {% block content %} {% endblock %}
+{% endif %}

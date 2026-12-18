@@ -6,6 +6,7 @@ namespace App\Device\Controller;
 
 use App\Account\Enum\UserRole;
 use App\AppController;
+use App\Components\Datatable\TableState;
 use App\Device\Form\DeviceType;
 use App\Device\Service\DeviceService;
 use App\Device\Table\DeviceResourcesTable;
@@ -48,21 +49,21 @@ class DeviceController extends AppController
     }
 
     #[Route('/devices', name: 'devices')]
-    public function devices(): Response
+    public function devices(Request $request): Response
     {
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
 
-        return $this->render('device/devices.html.twig', ["devicesTable" => new DevicesTable($devices)]);
+        return $this->render('device/devices.html.twig', ["devicesTable" => new DevicesTable($devices, TableState::fromRequest($request))]);
     }
 
     #[Route('/device-resources', name: 'device_resources')]
-    public function deviceResources(): Response
+    public function deviceResources(Request $request): Response
     {
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
 
-        return $this->render('device/deviceResources.html.twig', ["devicesTable" => new DeviceResourcesTable($devices)]);
+        return $this->render('device/deviceResources.html.twig', ["devicesTable" => new DeviceResourcesTable($devices, TableState::fromRequest($request))]);
     }
 
     #[Route('/device/new', name: 'device_new', methods: ["GET", "POST"])]

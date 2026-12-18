@@ -17,10 +17,10 @@ class ScheduledJobsTable extends Table
     public function columns(): array
     {
         return [
-            new TextColumn("Name", fn(ScheduledJob $d) => $d->getName()),
-            new BoolColumn("Success", fn(ScheduledJob $d) => $d->isSuccess()),
-            new TextColumn("Message", fn(ScheduledJob $d) => $d->getMessage()),
-            new TextColumn("Letztes mal gelaufen am", fn(ScheduledJob $d) => $d->getLastRunAt()),
+            new TextColumn("Name", fn(ScheduledJob $d) => $d->getName(), key: "name"),
+            new BoolColumn("Success", fn(ScheduledJob $d) => $d->isSuccess(), key: "success"),
+            new TextColumn("Message", fn(ScheduledJob $d) => $d->getMessage(), key: "message"),
+            new TextColumn("Letztes mal gelaufen am", fn(ScheduledJob $d) => $d->getLastRunAt(), key: "lastRunAt"),
         ];
     }
 

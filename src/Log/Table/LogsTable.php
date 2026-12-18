@@ -18,14 +18,14 @@ class LogsTable extends Table
     public function columns(): array
     {
         return [
-            new LevelColumn("Level", fn(Log $d) => $d->getLevel()),
-            new TextColumn("Kanal", fn(Log $d) => $d->getChannel()->value),
-            new TextColumn("Nachricht", fn(Log $d) => $d->getMessage()),
+            new LevelColumn("Level", fn(Log $d) => $d->getLevel(), key: "level"),
+            new TextColumn("Kanal", fn(Log $d) => $d->getChannel()->value, key: "channel"),
+            new TextColumn("Nachricht", fn(Log $d) => $d->getMessage(), key: "message"),
             new PreCodeColumn("Kontext", fn(Log $d) => $d->getContext() === null
                 ? ''
-                : (string)json_encode($d->getContext(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
-            new TextColumn("Gerät", fn(Log $d) => $d->getDevice()?->getName() ?? "-"),
-            new TextColumn("Erstellt am", fn(Log $d) => $d->getCreatedAt()),
+                : (string)json_encode($d->getContext(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), key: "context"),
+            new TextColumn("Gerät", fn(Log $d) => $d->getDevice()?->getName() ?? "-", key: "device"),
+            new TextColumn("Erstellt am", fn(Log $d) => $d->getCreatedAt(), key: "createdAt"),
 
         ];
     }
