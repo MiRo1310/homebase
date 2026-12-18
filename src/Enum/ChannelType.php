@@ -15,4 +15,6 @@ enum ChannelType: string
     case TestConnection = "device-test-connection";
 
     case ApplicationRefresh = "application-refresh";
+
+    case EndOfLifeFetch = "end-of-life-fetch";
 }
