@@ -1,6 +1,6 @@
 <?php
 
-namespace App\ScheduledJob\Enum;
+namespace App\Enum;
 
 enum CommandType: string
 {

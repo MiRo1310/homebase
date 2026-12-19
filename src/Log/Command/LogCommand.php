@@ -2,8 +2,8 @@
 
 namespace App\Log\Command;
 
+use App\Enum\CommandType;
 use App\Repository\Log\LogRepository;
-use App\ScheduledJob\Enum\CommandType;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;

@@ -2,8 +2,8 @@
 
 namespace App\Release\Command;
 
+use App\Enum\CommandType;
 use App\Release\Service\ReleaseService;
-use App\ScheduledJob\Enum\CommandType;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;

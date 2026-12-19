@@ -4,10 +4,10 @@ namespace App\Device\Command;
 
 use App\Device\Service\DeviceService;
 use App\Entity\Device;
+use App\Enum\CommandType;
 use App\Repository\Device\DeviceByDeviceNameSpecification;
 use App\Repository\Device\DeviceInUpdateProcessSpecification;
 use App\Repository\Device\DeviceRepository;
-use App\ScheduledJob\Enum\CommandType;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;

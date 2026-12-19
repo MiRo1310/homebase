@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\ScheduledJob\Enum\CommandType;
+use App\ScheduledJob\Enum\ScheduledCommandType;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
@@ -21,16 +21,15 @@ class Schedule implements ScheduleProviderInterface
 
     public function getSchedule(): SymfonySchedule
     {
-        return (new SymfonySchedule())
+        $schedule = (new SymfonySchedule())
             ->stateful($this->cache) // ensure missed tasks are executed
-            ->processOnlyLastMissedRun(true) // ensure only last missed task is run
-            ->add($this->schedule('0 1 * * *', CommandType::DeviceSyncUpdate->value))
-            ->add($this->schedule('*/20 * * * *', CommandType::DeviceSyncResource->value))
-            ->add($this->schedule('0 23 * * *', CommandType::DeviceRefreshPackageList->value))
-            ->add($this->schedule('0 * * * *', CommandType::RefreshReleases->value))
-            ->add($this->schedule('*/5 * * * *', CommandType::CheckInstallFinished->value))
-            ->add($this->schedule('0 2 * * *', CommandType::RemoveExpiredLogs->value))
-            ->add($this->schedule('0 5 * * *', CommandType::EndOfLifeForAllDevices->value));
+            ->processOnlyLastMissedRun(true); // ensure only last missed task is run
+
+        foreach (ScheduledCommandType::cases() as $command) {
+            $schedule->add($this->schedule($command->getExpression(), $command->value));
+        }
+
+        return $schedule;
     }
 
     private function schedule(string $expression, string $command): RecurringMessage
