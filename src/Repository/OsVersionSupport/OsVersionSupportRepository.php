@@ -16,4 +16,13 @@ class OsVersionSupportRepository extends SpecificationRepository
         parent::__construct($registry, OsVersionSupport::class);
     }
 
+    /** @return array<string> */
+    public function findDistinctOsIds(): array
+    {
+        return $this->createQueryBuilder('o')
+            ->select('DISTINCT o.osId')
+            ->andWhere('o.osId IS NOT NULL')
+            ->getQuery()
+            ->getSingleColumnResult();
+    }
 }

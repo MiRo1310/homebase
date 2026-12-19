@@ -3,6 +3,7 @@
 namespace App\Device\Table;
 
 use App\Components\Datatable\Column;
+use App\Components\Datatable\DateColumn;
 use App\Components\Datatable\NavigationIconColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TextColumn;
@@ -32,7 +33,7 @@ class DeviceResourcesTable extends Table
             new TextColumn("OS", fn(Device $d) => $d->getResource()?->getOsVersionCodenName() ?? "-", key: "os"),
             new TextColumn("Updates", fn(Device $d) => $d->getUpdates()->count(), key: "updates"),
 
-            new TextColumn("Aktualisiert um", fn(Device $d) => $d->getResource()?->getUpdatedAt(), key: "updatedAt"),
+            new DateColumn("Aktualisiert um", fn(Device $d) => $d->getResource()?->getUpdatedAt(), key: "updatedAt"),
         ];
     }
 

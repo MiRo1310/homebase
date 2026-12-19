@@ -33,7 +33,7 @@
             </div>
         </twig:dashboardCard>
 
-        <twig:dashboardCard path="{{ path('device-os-versions') }}" icon="server" title="Geräte Os Versionen"
+        <twig:dashboardCard path="{{ path('device-os-versions') }}" icon="refresh-ccw-dot" title="Geräte Os Versionen"
                             key="Geräte mit abgelaufener Version"
                             value="{{ eolExpiredDevicesCount }}">
             <div class="flex items-center justify-between flex-wrap gap-4">
@@ -103,6 +103,19 @@
                         {{ logsFailed }} Fehler
                     </twig:badge>
                 {% endif %}
+            </div>
+        </twig:dashboardCard>
+
+        <twig:dashboardCard path="{{ path('os-versions') }}" icon="square-stack" title="Distributions Releases"
+                            key="genutzte Distributionen"
+                            value="{{ usedDistribution|length }}">
+            <div class="mt-auto flex flex-wrap gap-2 text-xs items-center">
+                {% for distribution in usedDistribution %}
+                    <twig:badge color="green">
+                        {{ distribution }}
+                    </twig:badge>
+                {% endfor %}
+
             </div>
         </twig:dashboardCard>
     </div>

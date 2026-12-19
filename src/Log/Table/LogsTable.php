@@ -3,6 +3,7 @@
 namespace App\Log\Table;
 
 use App\Components\Datatable\Column;
+use App\Components\Datatable\DateColumn;
 use App\Components\Datatable\LevelColumn;
 use App\Components\Datatable\PreCodeColumn;
 use App\Components\Datatable\Table;
@@ -25,7 +26,7 @@ class LogsTable extends Table
                 ? ''
                 : (string)json_encode($d->getContext(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), key: "context"),
             new TextColumn("Gerät", fn(Log $d) => $d->getDevice()?->getName() ?? "-", key: "device"),
-            new TextColumn("Erstellt am", fn(Log $d) => $d->getCreatedAt(), key: "createdAt"),
+            new DateColumn("Erstellt am", fn(Log $d) => $d->getCreatedAt(), key: "createdAt"),
 
         ];
     }
