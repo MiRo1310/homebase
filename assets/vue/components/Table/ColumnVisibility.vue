@@ -50,7 +50,7 @@ const reset = () => {
 </script>
 
 <template>
-    <div v-if="open" class="fixed top-0 left-0 w-full h-full" @click="open = false"/>
+    <div v-if="open" class="fixed top-0 left-0 w-full h-full z-9998" @click="open = false"/>
     <div class="flex justify-end" v-if="Object.keys(visibleColumns).length">
         <div class="w-auto relative">
             <Transition
@@ -63,7 +63,7 @@ const reset = () => {
                 <Button @click="open = !open">Spalten</Button>
             </Transition>
             <div v-show="open"
-                 class="absolute mt-1 right-0 rounded-md p-2 border border-neutral-500 bg-neutral-200 text-black">
+                 class="absolute mt-1 right-0 rounded-md p-2 border border-neutral-500 bg-neutral-200 text-black z-9999">
                 <span @click="reset()"
                       class="flex gap-2 cursor-pointer justify-between hover:bg-neutral-300 px-1 rounded-md whitespace-nowrap">Zurücksetzen</span>
                 <span class="inline-block border border-b-neutral-300 w-full"></span>
