@@ -3,6 +3,7 @@
 namespace App\EndOfLife\Service;
 
 use App\EndOfLife\DeviceStatus;
+use App\EndOfLife\Enum\EndOfLifeVersionType;
 use App\Entity\Device;
 use App\Entity\OsVersionSupport;
 use App\Enum\ChannelType;
@@ -87,7 +88,11 @@ class EndOfLifeClientService
         /** @var array<string, DeviceStatus> $statuses */
         $statuses = [];
         foreach ($devices as $device) {
-            $statuses[$device->getName()] = new DeviceStatus($this->getOsVersionForDevice($device, $versions, false), $this->getOsVersionForDevice($device, $versions));
+            $statuses[$device->getName()] = new DeviceStatus(
+                $this->getOsVersionForDevice($device, $versions, EndOfLifeVersionType::LATEST),
+                $this->getOsVersionForDevice($device, $versions, EndOfLifeVersionType::CURRENT),
+                $this->getOsVersionForDevice($device, $versions, EndOfLifeVersionType::LTS)
+            );
         }
         return $statuses;
     }
@@ -95,10 +100,10 @@ class EndOfLifeClientService
     /**
      * @param Device $device
      * @param array<OsVersionSupport> $versions
-     * @param bool $current
+     * @param EndOfLifeVersionType $type
      * @return OsVersionSupport|null
      */
-    private function getOsVersionForDevice(Device $device, array $versions, bool $current = true): OsVersionSupport|null
+    private function getOsVersionForDevice(Device $device, array $versions, EndOfLifeVersionType $type): OsVersionSupport|null
     {
         $deviceResource = $device->getResource();
 
@@ -106,9 +111,13 @@ class EndOfLifeClientService
             return null;
         }
 
-        $list = array_values($current ?
-            array_filter($versions, fn(OsVersionSupport $version) => $version->getOsId() === $deviceResource->getOsId() && $version->getName() === $deviceResource->getOsVersionId()) :
-            array_filter($versions, fn(OsVersionSupport $version) => $version->getOsId() === $deviceResource->getOsId()));
+        $list = array_values(
+            match ($type->value) {
+                EndOfLifeVersionType::CURRENT->value => array_filter($versions, fn(OsVersionSupport $version) => $version->getOsId() === $deviceResource->getOsId() && $version->getName() === $deviceResource->getOsVersionId()),
+                EndOfLifeVersionType::LATEST->value => array_filter($versions, fn(OsVersionSupport $version) => $version->getOsId() === $deviceResource->getOsId()),
+                EndOfLifeVersionType::LTS->value => array_filter($versions, fn(OsVersionSupport $version) => $version->getOsId() === $deviceResource->getOsId() && $version->isLts()),
+            }
+        );
 
         if (count($list) > 0) {
             return $list[0];

@@ -33,6 +33,27 @@
             </div>
         </twig:dashboardCard>
 
+        <twig:dashboardCard path="{{ path('device-os-versions') }}" icon="server" title="Geräte Os Versionen"
+                            key="Geräte mit abgelaufener Version"
+                            value="{{ eolExpiredDevicesCount }}">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div class="mt-auto flex flex-wrap gap-2 text-xs">
+
+                    {% if eolExpiredDevicesCount > 0 %}
+                        <twig:badge color="red">{{ eolExpiredDevicesCount }} Geräte müssen geupdatet werden</twig:badge>
+                    {% endif %}
+
+                    {% if eolDevicesCount > 0 %}
+                        <twig:badge color="yellow">{{ eolDevicesCount }} Geräte sollten bald geupdated werden
+                        </twig:badge>
+                    {% endif %}
+                </div>
+                {% if updatingDevicesCount > 0 %}
+                    <twig:badge color="green">Geräte die upgraden: {{ updatingDevicesCount }}</twig:badge>
+                {% endif %}
+            </div>
+        </twig:dashboardCard>
+
         <twig:dashboardCard path="{{ path('device_resources') }}" icon="activity" title="Ressourcen"
                             key="CPU im Schnitt"
                             value="{{ avgCpu > 0 ? avgCpu :"-" }} %">
