@@ -11,7 +11,7 @@ use App\Enum\ColumnType;
 class TextColumn extends Column
 {
 
-    /** @param \Closure(T): (string|int|float|null|\DateTimeImmutable) $value */
+    /** @param \Closure(T): (string|int|float|null) $value */
     public function __construct(
         string           $label,
         private \Closure $value,
@@ -33,12 +33,6 @@ class TextColumn extends Column
      * */
     public function render(object $row): array
     {
-        $value = ($this->value)($row);
-
-        if ($value instanceof (\DateTimeImmutable::class)) {
-            return ["value" => $value->format("d.m.y H:i:s")];
-        }
-
-        return ["value" => (string)$value];
+        return ["value" => (string)($this->value)($row)];
     }
 }

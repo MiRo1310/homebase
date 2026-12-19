@@ -16,6 +16,7 @@ use App\Repository\Device\DeviceRepository;
 use App\Repository\Device\DeviceUpdateRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
 use App\Repository\Log\LogRepository;
+use App\Repository\OsVersionSupport\OsVersionSupportRepository;
 use App\Repository\ScheduledJob\ScheduledJobRepository;
 use App\ScheduledJob\Enum\CommandType;
 use App\ScheduledJob\Service\ScheduledJobService;
@@ -26,14 +27,15 @@ use Symfony\Component\Routing\Attribute\Route;
 class DashboardController extends AppController
 {
     public function __construct(
-        private readonly DeviceRepository         $deviceRepository,
-        private readonly DeviceUpdateRepository   $deviceUpdateRepository,
-        private readonly ScheduledJobService      $scheduledJobService,
-        private readonly DeviceResourceRepository $deviceResourceRepository,
-        private readonly ReleaseService           $checkerService,
-        private readonly ScheduledJobRepository   $scheduledJobRepository,
-        private readonly LogRepository            $logRepository,
-        private readonly EndOfLifeClientService   $endOfLifeClientService
+        private readonly DeviceRepository           $deviceRepository,
+        private readonly DeviceUpdateRepository     $deviceUpdateRepository,
+        private readonly ScheduledJobService        $scheduledJobService,
+        private readonly DeviceResourceRepository   $deviceResourceRepository,
+        private readonly ReleaseService             $checkerService,
+        private readonly ScheduledJobRepository     $scheduledJobRepository,
+        private readonly LogRepository              $logRepository,
+        private readonly EndOfLifeClientService     $endOfLifeClientService,
+        private readonly OsVersionSupportRepository $osVersionSupportRepository
     )
     {
     }
@@ -63,7 +65,8 @@ class DashboardController extends AppController
             "logsFailed" => $this->logRepository->count(["level" => LevelType::Error->value]),
             "updatingDevicesCount" => $this->deviceRepository->getUpdatingDevicesCount(),
             "eolExpiredDevicesCount" => $eolExpired,
-            "eolDevicesCount" => $eol
+            "eolDevicesCount" => $eol,
+            "usedDistribution" => $this->osVersionSupportRepository->findDistinctOsIds()
         ]);
     }
 

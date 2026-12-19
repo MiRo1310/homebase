@@ -4,6 +4,7 @@ namespace App\ScheduledJob\Table;
 
 use App\Components\Datatable\BoolColumn;
 use App\Components\Datatable\Column;
+use App\Components\Datatable\DateColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TextColumn;
 use App\Entity\ScheduledJob;
@@ -20,7 +21,7 @@ class ScheduledJobsTable extends Table
             new TextColumn("Name", fn(ScheduledJob $d) => $d->getName(), key: "name"),
             new BoolColumn("Success", fn(ScheduledJob $d) => $d->isSuccess(), key: "success"),
             new TextColumn("Message", fn(ScheduledJob $d) => $d->getMessage(), key: "message"),
-            new TextColumn("Letztes mal gelaufen am", fn(ScheduledJob $d) => $d->getLastRunAt(), key: "lastRunAt"),
+            new DateColumn("Letztes mal gelaufen am", fn(ScheduledJob $d) => $d->getLastRunAt(), key: "lastRunAt"),
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Device\Table;
 
 use App\Components\Datatable\BadgeColumn;
 use App\Components\Datatable\Column;
+use App\Components\Datatable\DateColumn;
 use App\Components\Datatable\DeleteIconColumn;
 use App\Components\Datatable\IconButtonColumn;
 use App\Components\Datatable\NavigationIconColumn;
@@ -29,10 +30,10 @@ class DevicesTable extends AbstractDeviceTable
             new TextColumn("Ssh", fn(Device $d) => DeviceService::getSshConnectionLink($d), key: "ssh"),
             ...$this->sharedColumns($this->deviceStatuses),
             new BadgeColumn("", fn(Device $d) => $d->getUpgradeStartedAt(), ColorType::Green, "Wird aktualisiert", true),
-            new TextColumn("Upgrade gestartet am", fn(Device $d) => $d->getUpgradeStartedAt(), key: "upgradeStartedAt"),
+            new DateColumn("Upgrade gestartet am", fn(Device $d) => $d->getUpgradeStartedAt(), key: "upgradeStartedAt"),
             new TextColumn("Aktuelle Os Version", fn(Device $d) => $this->getVersionForDevice($d, $this->deviceStatuses), key: "currentOs"),
-            new TextColumn("Erstellt am", fn(Device $d) => $d->getCreatedAt(), key: "createdAt"),
-            new TextColumn("Aktualisiert am", fn(Device $d) => $d->getUpdatedAt(), key: "updatedAt"),
+            new DateColumn("Erstellt am", fn(Device $d) => $d->getCreatedAt(), key: "createdAt"),
+            new DateColumn("Aktualisiert am", fn(Device $d) => $d->getUpdatedAt(), key: "updatedAt"),
             new IconButtonColumn("", fn(Device $d) => $d->getId(), "pencil", "device_edit", fn(Device $d) => ["id" => $d->getId()]),
             new DeleteIconColumn(value: fn(Device $d) => $d->getId(), params: fn(Device $d) => ["id" => $d->getId()], route: "device_remove")
         ];
