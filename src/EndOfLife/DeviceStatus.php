@@ -8,7 +8,7 @@ class DeviceStatus
 {
     const int UPDATE_LEAD_DAYS = 300;
 
-    public function __construct(public ?OsVersionSupport $newest, public ?OsVersionSupport $current)
+    public function __construct(public ?OsVersionSupport $latest, public ?OsVersionSupport $current, public ?OsVersionSupport $lts)
     {
     }
 

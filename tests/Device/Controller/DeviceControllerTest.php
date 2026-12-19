@@ -32,7 +32,6 @@ class DeviceControllerTest extends KernelTestCase
         $crawler = $client->followRedirect();
         $props = $crawler->filter('[data-vue-component="Notifications"]')->attr('data-vue-props');
         $data = json_decode((string)$props, true);
-
         static::assertContains('Gerät wurde nicht gefunden.', $data['messages']['error'] ?? []);
     }
 

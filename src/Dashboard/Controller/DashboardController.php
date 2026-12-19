@@ -7,6 +7,8 @@ namespace App\Dashboard\Controller;
 use App\AppController;
 use App\Components\Datatable\TableState;
 use App\Device\Table\DeviceResourcesTable;
+use App\EndOfLife\DeviceStatus;
+use App\EndOfLife\Service\EndOfLifeClientService;
 use App\Entity\Device;
 use App\Enum\LevelType;
 use App\Release\Service\ReleaseService;
@@ -30,7 +32,8 @@ class DashboardController extends AppController
         private readonly DeviceResourceRepository $deviceResourceRepository,
         private readonly ReleaseService           $checkerService,
         private readonly ScheduledJobRepository   $scheduledJobRepository,
-        private readonly LogRepository            $logRepository
+        private readonly LogRepository            $logRepository,
+        private readonly EndOfLifeClientService   $endOfLifeClientService
     )
     {
     }
@@ -40,6 +43,8 @@ class DashboardController extends AppController
     {
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
+
+        [$eol, $eolExpired] = $this->getEolDevicesCount($devices);
 
         return $this->render('dashboard/dashboard.html.twig', [
             "devicesTable" => new DeviceResourcesTable($devices, TableState::fromRequest($request)),
@@ -56,7 +61,38 @@ class DashboardController extends AppController
             "logsSucceeded" => $this->logRepository->count(["level" => LevelType::Success->value]),
             "logsWarning" => $this->logRepository->count(["level" => LevelType::Warning->value]),
             "logsFailed" => $this->logRepository->count(["level" => LevelType::Error->value]),
-            "updatingDevicesCount" => $this->deviceRepository->getUpdatingDevicesCount()
+            "updatingDevicesCount" => $this->deviceRepository->getUpdatingDevicesCount(),
+            "eolExpiredDevicesCount" => $eolExpired,
+            "eolDevicesCount" => $eol
         ]);
+    }
+
+    /**
+     * @param array<Device> $devices
+     * @return int[]
+     */
+    private function getEolDevicesCount(array $devices): array
+    {
+        $statuses = $this->endOfLifeClientService->statusForDevices($devices);
+        $eol = 0;
+        $eolExpired = 0;
+
+        foreach ($devices as $device) {
+            /** @var DeviceStatus|null $status */
+            $status = $statuses[$device->getName()];
+            if (!$status) {
+                continue;
+            }
+
+            if ($status->isEndOfLifeExpired()) {
+                $eolExpired++;
+                continue;
+            }
+
+            if ($status->willExpiredSoon()) {
+                $eol++;
+            }
+        }
+        return [$eol, $eolExpired];
     }
 }
