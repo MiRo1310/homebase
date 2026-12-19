@@ -12,7 +12,7 @@ use App\Enum\ColumnType;
 class DateColumn extends Column
 {
 
-    /** @param \Closure(T): (null|\DateTimeImmutable) $value */
+    /** @param \Closure(T): (null|\DateTimeImmutable|\DateTime) $value */
     public function __construct(
         string           $label,
         private \Closure $value,
@@ -36,8 +36,7 @@ class DateColumn extends Column
     public function render(object $row): array
     {
         $value = ($this->value)($row);
-
-        if ($value instanceof (\DateTimeImmutable::class)) {
+        if ($value instanceof (\DateTimeInterface::class)) {
             return
                 ["value" => $value->format(
                     match ($this->dateType) {
@@ -46,6 +45,7 @@ class DateColumn extends Column
                     }
                 )];
         }
+
 
         return ["value" => (string)$value];
     }

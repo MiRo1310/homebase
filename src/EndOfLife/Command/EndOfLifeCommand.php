@@ -3,7 +3,7 @@
 namespace App\EndOfLife\Command;
 
 use App\EndOfLife\Service\EndOfLifeClientService;
-use App\ScheduledJob\Enum\CommandType;
+use App\Enum\CommandType;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;

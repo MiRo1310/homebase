@@ -8,6 +8,9 @@ use App\Components\Datatable\DateColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TextColumn;
 use App\Entity\ScheduledJob;
+use App\ScheduledJob\Enum\ScheduledCommandType;
+use Cron\CronExpression;
+use DateTime;
 
 /** @extends Table<ScheduledJob> */
 class ScheduledJobsTable extends Table
@@ -18,10 +21,13 @@ class ScheduledJobsTable extends Table
     public function columns(): array
     {
         return [
-            new TextColumn("Name", fn(ScheduledJob $d) => $d->getName(), key: "name"),
-            new BoolColumn("Success", fn(ScheduledJob $d) => $d->isSuccess(), key: "success"),
-            new TextColumn("Message", fn(ScheduledJob $d) => $d->getMessage(), key: "message"),
-            new DateColumn("Letztes mal gelaufen am", fn(ScheduledJob $d) => $d->getLastRunAt(), key: "lastRunAt"),
+            new TextColumn("Name", fn(ScheduledJob $s) => $s->getName(), key: "name"),
+            new BoolColumn("Success", fn(ScheduledJob $s) => $s->isSuccess(), key: "success"),
+            new TextColumn("Message", fn(ScheduledJob $s) => $s->getMessage(), key: "message"),
+            new TextColumn("Schedule", fn(ScheduledJob $s) => ScheduledCommandType::tryFrom($s->getName())?->getExpression(), key: "schedule"),
+            new DateColumn("Nächste Ausführung", fn(ScheduledJob $s) => $this->getNextRun(ScheduledCommandType::tryFrom($s->getName())?->getExpression()), key: "nextRunAt"),
+            new TextColumn("Nächste Ausführung in (min)", fn(ScheduledJob $s) => $this->formatIn($this->getNextRun(ScheduledCommandType::tryFrom($s->getName())?->getExpression())), key: "nextRunAt"),
+            new DateColumn("Letzte Ausführung", fn(ScheduledJob $s) => $s->getLastRunAt(), key: "lastRunAt"),
         ];
     }
 
@@ -29,4 +35,28 @@ class ScheduledJobsTable extends Table
     {
         return "Geräteliste";
     }
+
+    private function getNextRun(?string $cron): DateTime|null
+    {
+        if (!$cron) {
+            return null;
+        }
+        return (new CronExpression($cron))->getNextRunDate(new \DateTimeImmutable(), 0, true);
+    }
+
+    private function formatIn(?DateTime $next): string
+    {
+        if (!$next) {
+            return "-";
+        }
+
+        $i = (new \DateTimeImmutable())->diff($next);
+
+        return match (true) {
+            $i->days > 0 => $i->format('in %a T %h Std'),
+            $i->h > 0 => $i->format('in %h Std %i Min'),
+            default => $i->format('in %i Min'),
+        };
+    }
+
 }
