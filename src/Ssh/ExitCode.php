@@ -12,12 +12,12 @@ final class ExitCode
     public static function toFlash(?int $exitCode): array
     {
         return match ($exitCode) {
-            null => ["error", "Es ist ein Fehler aufgetreten: " . $exitCode],
-            0 => ["success", "Update gestartet: " . $exitCode],
-            2 => ["error", "Syntaxfehler: " . $exitCode],
-            126 => ["error", "Keine Berechtigung: " . $exitCode],
-            127 => ["error", "Befehl nicht gefunden: " . $exitCode],
-            default => ["error", "Nicht erfolgreich beendet: " . $exitCode]
+            null => ["error", "Es ist ein Fehler aufgetreten: Exitcode " . $exitCode],
+            0 => ["success", "Update gestartet"],
+            2 => ["error", "Syntaxfehler: Exitcode " . $exitCode],
+            126 => ["error", "Keine Berechtigung: Exitcode " . $exitCode],
+            127 => ["error", "Befehl nicht gefunden: Exitcode " . $exitCode],
+            default => ["error", "Nicht erfolgreich beendet: Exitcode " . $exitCode]
         };
     }
 }
