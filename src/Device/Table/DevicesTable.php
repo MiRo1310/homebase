@@ -8,6 +8,7 @@ use App\Components\Datatable\DateColumn;
 use App\Components\Datatable\DeleteIconColumn;
 use App\Components\Datatable\IconButtonColumn;
 use App\Components\Datatable\NavigationIconColumn;
+use App\Components\Datatable\TableState;
 use App\Components\Datatable\TextColumn;
 use App\Device\Service\DeviceService;
 use App\EndOfLife\DeviceStatus;
@@ -16,6 +17,11 @@ use App\Enum\ColorType;
 
 class DevicesTable extends AbstractDeviceTable
 {
+    public function __construct(array $rows, TableState $tableState, array $deviceStatuses, private string $label)
+    {
+        parent::__construct($rows, $tableState, $deviceStatuses);
+    }
+
     /**
      * @return Column<Device>[]
      */
@@ -41,7 +47,7 @@ class DevicesTable extends AbstractDeviceTable
 
     public function tableHeader(): string|null
     {
-        return "Geräteliste";
+        return $this->label;
     }
 
     /**

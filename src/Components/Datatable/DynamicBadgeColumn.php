@@ -2,6 +2,7 @@
 
 namespace App\Components\Datatable;
 
+use App\Components\Datatable\Types\Badge;
 use App\Enum\ColumnType;
 
 /**

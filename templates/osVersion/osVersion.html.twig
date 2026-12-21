@@ -4,5 +4,9 @@
 {% block title %}{{ page_title('Os Versionen') }}{% endblock %}
 
 {% block body %}
-    <twig:DataTable :table="table"/>
+    <div class="flex flex-col gap-14">
+        {% for key, value in tables %}
+            <twig:DataTable :table="tables[key]"/>
+        {% endfor %}
+    </div>
 {% endblock %}
