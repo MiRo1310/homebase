@@ -63,8 +63,23 @@ class DashboardController extends AppController
             "updatingDevicesCount" => $this->deviceRepository->getUpdatingDevicesCount(),
             "eolExpiredDevicesCount" => $eolExpired,
             "eolDevicesCount" => $eol,
-            "usedDistribution" => $this->osVersionSupportRepository->findDistinctOsIds()
+            "usedDistribution" => $this->osVersionSupportRepository->findDistinctOsIds(),
+            "deviceWithLastestOsVersion" => $this->devicesWithLatestOsVersion($devices)
         ]);
+    }
+
+    /**
+     * @param array<Device> $devices
+     * @return int
+     */
+    private function devicesWithLatestOsVersion(array $devices): int
+    {
+        $statuses = $this->endOfLifeClientService->statusForDevices($devices);
+        $latest = 0;
+        foreach ($devices as $device) {
+            $latest += $device->isLatestOsVersion($statuses);
+        }
+        return $latest;
     }
 
     /**

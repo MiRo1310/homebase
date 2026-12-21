@@ -64,7 +64,8 @@ class DeviceController extends AppController
         foreach ($distributions as $distribution) {
             $tables[$distribution] = new DevicesTable(
                 $this->filterDevicesByDistribution($distribution, $devices),
-                TableState::fromRequest($request), $this->endOfLifeClientService->statusForDevices($devices),
+                TableState::fromRequest($request),
+                $this->endOfLifeClientService->statusForDevices($devices),
                 label: ucfirst($distribution) . " - Distribution"
             );
         }

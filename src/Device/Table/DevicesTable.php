@@ -6,13 +6,15 @@ use App\Components\Datatable\BadgeColumn;
 use App\Components\Datatable\Column;
 use App\Components\Datatable\DateColumn;
 use App\Components\Datatable\DeleteIconColumn;
+use App\Components\Datatable\DynamicTextColumn;
 use App\Components\Datatable\IconButtonColumn;
 use App\Components\Datatable\NavigationIconColumn;
 use App\Components\Datatable\TableState;
 use App\Components\Datatable\TextColumn;
+use App\Components\Datatable\Types\TextObject;
 use App\Device\Service\DeviceService;
-use App\EndOfLife\DeviceStatus;
 use App\Entity\Device;
+use App\Entity\OsVersionSupport;
 use App\Enum\ColorType;
 
 class DevicesTable extends AbstractDeviceTable
@@ -37,7 +39,7 @@ class DevicesTable extends AbstractDeviceTable
             ...$this->sharedColumns($this->deviceStatuses),
             new BadgeColumn("", fn(Device $d) => $d->getUpgradeStartedAt(), ColorType::Green, "Wird aktualisiert", true),
             new DateColumn("Upgrade gestartet am", fn(Device $d) => $d->getUpgradeStartedAt(), key: "upgradeStartedAt"),
-            new TextColumn("Aktuelle Os Version", fn(Device $d) => $this->getVersionForDevice($d, $this->deviceStatuses), key: "currentOs"),
+            new DynamicTextColumn("Aktuelle Os Version", fn(Device $d) => $this->getNewTextObject($d), key: "currentOs"),
             new DateColumn("Erstellt am", fn(Device $d) => $d->getCreatedAt(), key: "createdAt"),
             new DateColumn("Aktualisiert am", fn(Device $d) => $d->getUpdatedAt(), key: "updatedAt"),
             new IconButtonColumn("", fn(Device $d) => $d->getId(), "pencil", "device_edit", fn(Device $d) => ["id" => $d->getId()]),
@@ -50,17 +52,14 @@ class DevicesTable extends AbstractDeviceTable
         return $this->label;
     }
 
-    /**
-     * @param Device $device
-     * @param array<string, DeviceStatus> $deviceStatuses
-     * @return string
-     */
-    private static function getVersionForDevice(Device $device, array $deviceStatuses): string
+    private function getNewTextObject(Device $device): TextObject
     {
-        /** @var DeviceStatus|null $deviceStatus */
-        $deviceStatus = $deviceStatuses[$device->getName()];
-        $version = $deviceStatus?->current;
+        $versions = $device->getVersions($this->deviceStatuses);
+        return new TextObject($versions?->current ? $this->getLabelForVersion($versions->current) : "", $device->getVersionClass($this->deviceStatuses));
+    }
 
-        return $version ? $version->getCodeName() . " ( " . $version->getName() . " ) -- EOL ->" . $version->getEolFrom()?->format("d.m.y") : "";
+    private function getLabelForVersion(OsVersionSupport $version): string
+    {
+        return $version->getCodeName() . " ( " . $version->getName() . " ) -- EOL ->" . $version->getEolFrom()?->format("d.m.y");
     }
 }

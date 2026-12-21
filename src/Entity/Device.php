@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Device\Enum\UpdateType;
+use App\EndOfLife\DeviceStatus;
 use App\Repository\Device\DeviceRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -212,6 +213,37 @@ class Device
         $updates[UpdateType::Security->value] = $this->updates->filter(static fn($update): bool => str_contains($update->getOrigin(), "security"))->count();
         $updates[UpdateType::Regular->value] = $this->updates->filter(static fn($update): bool => !str_contains($update->getOrigin(), "security"))->count();
         return $updates;
+    }
 
+    /**
+     * @param array<string, DeviceStatus> $statuses
+     * @return bool
+     */
+    public function isLatestOsVersion(array $statuses): bool
+    {
+        $versions = $this->getVersions($statuses);
+        $comparison = $this->getResource()?->getOsId() !== 'debian' ? $versions?->lts : $versions?->latest;
+
+        return $this->getResource()?->getOsVersionId() === $comparison?->getName();
+    }
+
+    /**
+     * @param array<string, DeviceStatus> $deviceStatuses
+     * @return DeviceStatus|null
+     */
+    public function getVersions(array $deviceStatuses): DeviceStatus|null
+    {
+        /** @var null|DeviceStatus $status */
+        $status = $deviceStatuses[$this->getName()];
+        return $status;
+    }
+
+    /**
+     * @param array<string, DeviceStatus> $deviceStatuses
+     * @return string
+     */
+    public function getVersionClass(array $deviceStatuses): string
+    {
+        return $this->isLatestOsVersion($deviceStatuses) ? "text-green-500" : "text-yellow-500";
     }
 }
