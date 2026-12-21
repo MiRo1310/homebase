@@ -18,6 +18,7 @@ use App\Enum\LevelType;
 use App\Log\Service\LogService;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\Device\DeviceResourcesUpdatesByIdSpecification;
+use App\Repository\DeviceResource\DeviceResourceRepository;
 use App\Ssh\SshConnection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -39,12 +40,13 @@ class DeviceController extends AppController
 
 
     public function __construct(
-        private readonly DeviceRepository       $deviceRepository,
-        private readonly EntityManagerInterface $entityManager,
-        private readonly SshConnection          $sshConnection,
-        private readonly DeviceService          $deviceService,
-        private readonly LogService             $logService,
-        private readonly EndOfLifeClientService $endOfLifeClientService
+        private readonly DeviceRepository         $deviceRepository,
+        private readonly EntityManagerInterface   $entityManager,
+        private readonly SshConnection            $sshConnection,
+        private readonly DeviceService            $deviceService,
+        private readonly LogService               $logService,
+        private readonly EndOfLifeClientService   $endOfLifeClientService,
+        private readonly DeviceResourceRepository $deviceResourceRepository
 
     )
     {
@@ -55,9 +57,20 @@ class DeviceController extends AppController
     {
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
+        $distributions = $this->deviceResourceRepository->findDistinctOsIds();
+        /** @var array<string, list<Device>> $tables */
+        $tables = [];
 
-        $deviceTable = new DevicesTable($devices, TableState::fromRequest($request), $this->endOfLifeClientService->statusForDevices($devices));
-        return $this->render('device/devices.html.twig', ["devicesTable" => $deviceTable]);
+        foreach ($distributions as $distribution) {
+            $tables[$distribution] = new DevicesTable(
+                $this->filterDevicesByDistribution($distribution, $devices),
+                TableState::fromRequest($request), $this->endOfLifeClientService->statusForDevices($devices),
+                label: ucfirst($distribution) . " - Distribution"
+            );
+        }
+
+
+        return $this->render('device/devices.html.twig', ["tables" => $tables]);
     }
 
     #[Route('/device-resources', name: 'device_resources')]
@@ -65,8 +78,19 @@ class DeviceController extends AppController
     {
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
+        $distributions = $this->deviceResourceRepository->findDistinctOsIds();
+        /** @var array<string, list<Device>> $tables */
+        $tables = [];
 
-        return $this->render('device/deviceResources.html.twig', ["devicesTable" => new DeviceResourcesTable($devices, TableState::fromRequest($request))]);
+        foreach ($distributions as $distribution) {
+            $tables[$distribution] = new DeviceResourcesTable(
+                $this->filterDevicesByDistribution($distribution, $devices),
+                TableState::fromRequest($request),
+                label: ucfirst($distribution) . " - Distribution"
+            );
+        }
+
+        return $this->render('device/deviceResources.html.twig', ["tables" => $tables]);
     }
 
     #[Route('/device/new', name: 'device_new', methods: ["GET", "POST"])]

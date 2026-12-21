@@ -2,11 +2,13 @@
 
 namespace App;
 
+use App\Entity\Device;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 
 abstract class AppController extends AbstractController
 {
+
 
     protected function hasValidToken(Request $request, string $csfrId): bool
     {
@@ -17,6 +19,16 @@ abstract class AppController extends AbstractController
             return false;
         }
         return true;
+    }
+
+    /**
+     * @param string $distribution
+     * @param list<Device> $devices
+     * @return list<Device>
+     */
+    protected function filterDevicesByDistribution(string $distribution, array $devices): array
+    {
+        return array_values(array_filter($devices, fn(Device $device) => $device->getResource()?->getOsId() === $distribution));
     }
 
 }

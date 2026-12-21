@@ -2,13 +2,13 @@
 
 namespace App\Device\Table;
 
-use App\Components\Datatable\Badge;
 use App\Components\Datatable\BadgeColumn;
 use App\Components\Datatable\BoolColumn;
 use App\Components\Datatable\Column;
 use App\Components\Datatable\DynamicBadgeColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TableState;
+use App\Components\Datatable\Types\Badge;
 use App\Device\Enum\UpdateType;
 use App\EndOfLife\DeviceStatus;
 use App\Entity\Device;

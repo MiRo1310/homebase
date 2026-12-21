@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Components\Datatable;
+namespace App\Components\Datatable\Types;
 
 use App\Enum\ColorType;
 

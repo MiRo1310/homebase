@@ -6,6 +6,7 @@ use App\Components\Datatable\Column;
 use App\Components\Datatable\DateColumn;
 use App\Components\Datatable\NavigationIconColumn;
 use App\Components\Datatable\Table;
+use App\Components\Datatable\TableState;
 use App\Components\Datatable\TextColumn;
 use App\Components\Datatable\UsageBarColumn;
 use App\Entity\Device;
@@ -13,6 +14,11 @@ use App\Entity\Device;
 /** @extends Table<Device> */
 class DeviceResourcesTable extends Table
 {
+
+    public function __construct(array $rows, TableState $tableState, private readonly string $label)
+    {
+        parent::__construct($rows, $tableState);
+    }
 
     /**
      * @return Column<Device>[]
@@ -39,6 +45,6 @@ class DeviceResourcesTable extends Table
 
     public function tableHeader(): string|null
     {
-        return "Geräteliste inclusive verfügbaren Updates";
+        return $this->label;
     }
 }

@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Dashboard\Controller;
 
 use App\AppController;
-use App\Components\Datatable\TableState;
-use App\Device\Table\DeviceResourcesTable;
 use App\EndOfLife\DeviceStatus;
 use App\EndOfLife\Service\EndOfLifeClientService;
 use App\Entity\Device;
@@ -49,7 +47,6 @@ class DashboardController extends AppController
         [$eol, $eolExpired] = $this->getEolDevicesCount($devices);
 
         return $this->render('dashboard/dashboard.html.twig', [
-            "devicesTable" => new DeviceResourcesTable($devices, TableState::fromRequest($request)),
             "scheduledJob" => $this->scheduledJobService->getScheduledJobByName(CommandType::DeviceSyncResource),
             "scheduledJobsCount" => $this->scheduledJobRepository->count(),
             "scheduledJobsFailed" => $this->scheduledJobRepository->count(["success" => false]),

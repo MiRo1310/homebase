@@ -9,6 +9,10 @@
 
         <twig:button:icon icon="plus" link="{{ path('device_new') }}"></twig:button:icon>
     </div>
-    <twig:DataTable :table="devicesTable"/>
 
+    <div class="flex flex-col gap-14">
+        {% for key, value in tables %}
+            <twig:DataTable :table="tables[key]"/>
+        {% endfor %}
+    </div>
 {% endblock %}
