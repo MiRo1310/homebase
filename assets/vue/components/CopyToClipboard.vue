@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import {Copy} from "@lucide/vue"
 import {useNotificationStore} from "../store/notification-store";
+import {useClipboard} from "@vueuse/core";
+
+const {copy, copied, isSupported} = useClipboard({legacy: true})
 
 const props = defineProps<{ value: string, originHtml: string }>()
 
 const notificationStore = useNotificationStore()
 
 const copyToClipboard = (): void => {
-    window.navigator.clipboard.writeText(props.value)
+    copy(props.value);
     notificationStore.add({type: "info", message: "Wurde zur Zwischenablage hinzugefügt"})
 }
 
