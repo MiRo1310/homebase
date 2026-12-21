@@ -45,13 +45,8 @@ class DevicesOsVersionTable extends AbstractDeviceTable
 
     public function getTextObject(Device $device): TextObject
     {
-        $versions = $this->getVersionsForDevice($device, $this->deviceStatuses);
-        $versionId = $device->getResource()?->getOsVersionId();
-        $comparison = $this->distribution !== 'debian' ? $versions?->lts : $versions?->current;
-
-        $class = $versionId === $comparison?->getName() ? "text-green-500" : "";
-
-        return new TextObject($versions?->current?->getName(), $class);
+        $versions = $device->getVersions($this->deviceStatuses);
+        return new TextObject($versions?->current?->getName(), $device->getVersionClass($this->deviceStatuses));
     }
 
     public function tableHeader(): string|null

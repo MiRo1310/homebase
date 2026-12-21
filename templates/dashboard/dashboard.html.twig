@@ -18,7 +18,7 @@
 
         <twig:dashboardCard path="{{ path('devices') }}" icon="server" title="Geräte" key="verwaltete Geräte"
                             value="{{ deviceCount }}">
-            <div class="flex items-center justify-between flex-wrap gap-4">
+            <div class="flex items-center justify-between flex-wrap gap-4 relative">
                 <div class="mt-auto flex flex-wrap gap-2 text-xs">
                     <twig:badge
                         color="{{ updateCount > 0 ? 'yellow' : 'green' }}">{{ updateCount }} {{ updateCount == 1 ? 'Update' : 'Updates' }}</twig:badge>
@@ -27,9 +27,13 @@
                         <twig:badge color="red">{{ securityCount }} Sicherheit</twig:badge>
                     {% endif %}
                 </div>
-                {% if updatingDevicesCount > 0 %}
+                {% if updatingDevicesCount == 0 %}
                     <twig:badge color="green">Geräte die upgraden: {{ updatingDevicesCount }}</twig:badge>
                 {% endif %}
+                <twig:badge class="absolute right-0 -top-10"
+                            color="{{ deviceWithLastestOsVersion == deviceCount?'green': 'yellow' }}"> {{ deviceWithLastestOsVersion }}
+                    / {{ deviceCount }} sind aktuell
+                </twig:badge>
             </div>
         </twig:dashboardCard>
 
