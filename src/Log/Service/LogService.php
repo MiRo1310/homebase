@@ -28,8 +28,14 @@ class LogService
      */
     public function add(LevelType $level, ChannelType $channel, string $message, ?Device $device = null, ?array $context = null, ?\Throwable $exception = null): Log
     {
-        $log = new Log($level, $channel, $message);
+        $messageLength = mb_strlen($message);
+
+        $log = new Log($level, $channel, str_split($message, 250)[0]);
         $log->setDevice($device);
+
+        if ($messageLength > 250) [
+            $context = array_merge($context ?? [], ["messageLong" => $message])
+        ];
         $log->setContext($this->exceptionContext($context, $this->getAt($exception)));
 
         $this->entityManager->persist($log);

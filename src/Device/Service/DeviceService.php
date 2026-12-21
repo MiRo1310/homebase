@@ -21,21 +21,21 @@ use Doctrine\ORM\EntityManagerInterface;
 use Webmozart\Assert\Assert;
 
 
-class DeviceService
+readonly class DeviceService
 {
     public function __construct(
-        private readonly SshConnection            $sshConnection,
-        private readonly AptUpgradeParser         $aptUpgradeParser,
-        private readonly ResourceUsageParser      $resourceUsageParser,
-        private readonly EntityManagerInterface   $entityManager,
-        private readonly DeviceResourceRepository $deviceResourceRepository,
-        private readonly UpdateLogParser          $updateLogParser,
-        private readonly LogService               $logService
+        private SshConnection            $sshConnection,
+        private AptUpgradeParser         $aptUpgradeParser,
+        private ResourceUsageParser      $resourceUsageParser,
+        private EntityManagerInterface   $entityManager,
+        private DeviceResourceRepository $deviceResourceRepository,
+        private UpdateLogParser          $updateLogParser,
+        private LogService               $logService
     )
     {
     }
 
-    public function syncDeviceUpdates(Device $device): bool
+    public function syncAvailableUpdates(Device $device): bool
     {
         $package = $this->getDeviceUpdates($device);
         if (!$package) {
@@ -45,6 +45,11 @@ class DeviceService
         $this->writeDeviceUpdates($device, $package);
 
         return true;
+    }
+
+    public function refreshAndSyncAvailableUpdates(Device $device): bool
+    {
+        return array_all([$this->refreshPackageLists($device), $this->syncAvailableUpdates($device)], fn(bool $ok) => $ok);
     }
 
     /**
@@ -244,7 +249,7 @@ class DeviceService
         $this->entityManager->flush();
     }
 
-    public function refreshPackageListsForDevice(Device $device): bool
+    public function refreshPackageLists(Device $device): bool
     {
         $ssh = null;
         $succeeded = false;
@@ -258,6 +263,7 @@ class DeviceService
                 $this->logService->add(LevelType::Error, ChannelType::Device, "Refreshing device package list for '" . $device->getName() . "'exits with status: " . $ssh->getExitStatus() . "***" . " Error: " . $exec, $device);
             }
         } catch (\Throwable $exception) {
+
             $this->logService->add(LevelType::Error, ChannelType::DevicePackageList, $exception->getMessage(), $device, null, $exception);
         } finally {
             $ssh?->disconnect();

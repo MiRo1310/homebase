@@ -62,7 +62,7 @@ class DeviceServiceTest extends KernelTestCase
         $device = new Device("Test", "192.168.2.1", "user");
         $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
-        $result = $this->service->syncDeviceUpdates($device);
+        $result = $this->service->syncAvailableUpdates($device);
 
         $this->sshConnection->method('connection')->willThrowException(new \RuntimeException('Connection refused'));
         static::assertFalse($result);
@@ -74,7 +74,7 @@ class DeviceServiceTest extends KernelTestCase
 
         $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
-        $result = $this->service->syncDeviceUpdates($device);
+        $result = $this->service->syncAvailableUpdates($device);
 
         $this->sshConnection->method('connection')->willThrowException(new AuthenticationException());
         static::assertFalse($result);
@@ -89,7 +89,7 @@ class DeviceServiceTest extends KernelTestCase
 
         $this->deviceRepository->method('getDevices')->willReturn([$device]);
 
-        $result = $this->service->syncDeviceUpdates($device);
+        $result = $this->service->syncAvailableUpdates($device);
 
         static::assertTrue($result);
     }
