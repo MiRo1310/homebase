@@ -184,7 +184,7 @@ class DeviceController extends AppController
             return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
         }
 
-        $this->deviceService->refreshPackageListsForDevice($device);
+        $this->deviceService->refreshAndSyncAvailableUpdates($device);
         $this->deviceService->syncDeviceResourceUsage($device);
         $this->addFlash("success", "Daten wurden erfolgreich aktualisiert");
         return $this->redirectToRoute('device_details', ["id" => $device->getId()]);

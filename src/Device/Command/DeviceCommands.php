@@ -29,7 +29,7 @@ readonly class DeviceCommands
         #[Argument('Device name')] ?string $deviceName = null,
     ): int
     {
-        return $this->runCommandForDevices($output, $deviceName, "Updating devices...", $this->deviceService->syncDeviceUpdates(...));
+        return $this->runCommandForDevices($output, $deviceName, "Updating devices...", $this->deviceService->syncAvailableUpdates(...));
     }
 
     #[AsCommand(CommandType::DeviceSyncResource->value, description: 'Sync device status values')]
@@ -47,7 +47,7 @@ readonly class DeviceCommands
         #[Argument('Device name')] ?string $deviceName = null,
     ): int
     {
-        return $this->runCommandForDevices($output, $deviceName, "Getting device package lists...", $this->deviceService->refreshPackageListsForDevice(...));
+        return $this->runCommandForDevices($output, $deviceName, "Getting device package lists...", $this->deviceService->refreshPackageLists(...));
     }
 
     #[AsCommand(CommandType::InstallDevicePackages->value, description: 'Installs the device packages')]
