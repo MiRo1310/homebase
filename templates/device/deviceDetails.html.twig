@@ -35,7 +35,7 @@
                     path="{{ path('device_update_frontend', {id: device.id}) }}"
                     disabled="{{ device.upgradeStartedAt is not null or device.active == false }}"
                 >
-                    Pakete aktualisieren
+                    Daten aktualisieren
                 </twig:formSubmitBtn>
                 {% if device.upgradeStartedAt is not null %}
                     <twig:formSubmitBtn
@@ -57,7 +57,7 @@
                 token:  csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_UPGRADE') ~ device.id)
             }) }}>
                     <twig:button disabled="{{ device.upgradeStartedAt is not null or device.active == false }}">
-                            Upgrade
+                            Updates installieren
                     </twig:button>
                 </span>
 
@@ -106,7 +106,7 @@
                 </div>
                 <div>
                     <dt class="text-xs uppercase tracking-wide text-neutral-400">SSH</dt>
-                    <dd class="font-mono text-neutral-300">{{ sshConnection }}</dd>
+                    <dd class="font-mono text-neutral-300" {{ vue_component("CopyToClipboard", {'value': sshConnection }) }}>{{ sshConnection }}</dd>
                 </div>
             </dl>
         </section>
