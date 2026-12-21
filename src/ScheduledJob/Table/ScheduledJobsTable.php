@@ -25,9 +25,9 @@ class ScheduledJobsTable extends Table
             new BoolColumn("Success", fn(ScheduledJob $s) => $s->isSuccess(), key: "success"),
             new TextColumn("Message", fn(ScheduledJob $s) => $s->getMessage(), key: "message"),
             new TextColumn("Schedule", fn(ScheduledJob $s) => ScheduledCommandType::tryFrom($s->getName())?->getExpression(), key: "schedule"),
+            new TextColumn("Nächste Ausführung in", fn(ScheduledJob $s) => $this->formatIn($this->getNextRun(ScheduledCommandType::tryFrom($s->getName())?->getExpression())), key: "nextRunAt"),
             new DateColumn("Nächste Ausführung", fn(ScheduledJob $s) => $this->getNextRun(ScheduledCommandType::tryFrom($s->getName())?->getExpression()), key: "nextRunAt"),
-            new TextColumn("Nächste Ausführung in (min)", fn(ScheduledJob $s) => $this->formatIn($this->getNextRun(ScheduledCommandType::tryFrom($s->getName())?->getExpression())), key: "nextRunAt"),
-            new DateColumn("Letzte Ausführung", fn(ScheduledJob $s) => $s->getLastRunAt(), key: "lastRunAt"),
+            new DateColumn("Letzte gelaufene Ausführung", fn(ScheduledJob $s) => $s->getLastRunAt(), key: "lastRunAt"),
         ];
     }
 
