@@ -26,7 +26,6 @@ class DeviceServiceTest extends KernelTestCase
 {
     private SshConnection&Stub $sshConnection;
     private DeviceRepository&Stub $deviceRepository;
-    private BufferedOutput $output;
     private DeviceService $service;
     private DeviceResourceRepository&Stub $deviceResourceRepository;
     private EntityManager&Stub $entityManager;
@@ -49,9 +48,6 @@ class DeviceServiceTest extends KernelTestCase
         $this->entityManager = $this->createStub(EntityManager::class);
         $this->updateLogParser = new UpdateLogParser();
         $this->logService = new LogService($this->entityManager, $this->logRepository, $this->logger);
-
-        // BufferedOutput sammelt die Ausgabe -> mit $this->output->fetch() prüfen
-        $this->output = new BufferedOutput();
 
         $this->service = new DeviceService(
             $this->sshConnection,

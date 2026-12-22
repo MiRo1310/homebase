@@ -13,6 +13,9 @@ use Psr\Log\LoggerInterface;
 
 class LogService
 {
+
+    private const int MAX_MESSAGE_LENGTH = 250;
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly LogRepository          $logRepository,
@@ -38,17 +41,19 @@ class LogService
 
             $messageLength = mb_strlen($message);
 
-            $log = new Log($level, $channel, str_split($message, 250)[0]);
+            $log = new Log($level, $channel, mb_substr($message, 0, self::MAX_MESSAGE_LENGTH));
             $log->setDevice($device);
 
-            if ($messageLength > 250) {
+            if ($messageLength > self::MAX_MESSAGE_LENGTH) {
                 $context = array_merge($context ?? [], ["messageLong" => $message]);
             };
-            $log->setContext($this->exceptionContext($context, $this->getAt($exception)));
+            $context = $this->exceptionContext($context, $this->getAt($exception));
+            $log->setContext($context);
 
             foreach ($lastLogs as $lastLog) {
                 if ($lastLog->isSameLog($log)) {
                     $lastLog->countUp();
+                    $lastLog->setContext($context);
                     $this->entityManager->flush();
                     return $lastLog;
                 }

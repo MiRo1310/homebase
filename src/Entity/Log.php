@@ -198,9 +198,33 @@ class Log
     {
         return
             $this->level === $log->getLevel() &&
-            $this->message === $log->getMessage() &&
-            $this->device === $log->getDevice() &&
+            $this->isSameMessage($log) &&
+            $this->device?->getId() === $log->getDevice()?->getId() &&
             $this->channel === $log->getChannel() &&
-            $this->context === $log->getContext();
+            $this->isSameException($log);
+    }
+
+    private function isSameMessage(Log $log): bool
+    {
+        $messageLong = $this->getContext()["messageLong"] ?? null;
+        $newMessageLong = $log->getContext()["messageLong"] ?? null;
+
+        return $this->message === $log->getMessage() && $messageLong === $newMessageLong;
+    }
+
+    private function isSameException(Log $log): bool
+    {
+        $exception = $this->getContext()["exception"] ?? null;
+        $newException = $log->getContext()["exception"] ?? null;
+        if (!$exception && !$newException) {
+            return true;
+        }
+        if (!$exception || !$newException) {
+            return false;
+        }
+
+        return
+            ($exception["at"] ?? null) === ($newException["at"] ?? null) &&
+            ($exception["class"] ?? null) === ($newException["class"] ?? null);
     }
 }
