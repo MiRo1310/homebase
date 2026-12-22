@@ -19,4 +19,6 @@ enum ChannelType: string
     case EndOfLifeFetch = "end-of-life-fetch";
 
     case MailConnect = "mail-connect";
+
+    case Schedule = "schedule";
 }

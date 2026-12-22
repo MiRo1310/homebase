@@ -6,12 +6,17 @@ use App\Entity\Device;
 use App\Entity\Log;
 use App\Enum\ChannelType;
 use App\Enum\LevelType;
+use App\Repository\Log\LogRepository;
+use App\Repository\Log\LogsByTimeWindowSpecification;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 
 class LogService
 {
     public function __construct(
-        private readonly EntityManagerInterface $entityManager
+        private readonly EntityManagerInterface $entityManager,
+        private readonly LogRepository          $logRepository,
+        private readonly LoggerInterface        $logger
     )
     {
     }
@@ -22,25 +27,45 @@ class LogService
      * @param string $message
      * @param Device|null $device
      * @param array<string, mixed>|null $context
-     * @return Log
+     * @return Log|null
      * @throws \Doctrine\ORM\Exception\ORMException
      * @throws \Doctrine\ORM\OptimisticLockException
      */
-    public function add(LevelType $level, ChannelType $channel, string $message, ?Device $device = null, ?array $context = null, ?\Throwable $exception = null): Log
+    public function add(LevelType $level, ChannelType $channel, string $message, ?Device $device = null, ?array $context = null, ?\Throwable $exception = null): Log|null
     {
-        $messageLength = mb_strlen($message);
+        try {
+            $lastLogs = $this->logRepository->findBySpecification(new LogsByTimeWindowSpecification());
 
-        $log = new Log($level, $channel, str_split($message, 250)[0]);
-        $log->setDevice($device);
+            $messageLength = mb_strlen($message);
 
-        if ($messageLength > 250) [
-            $context = array_merge($context ?? [], ["messageLong" => $message])
-        ];
-        $log->setContext($this->exceptionContext($context, $this->getAt($exception)));
+            $log = new Log($level, $channel, str_split($message, 250)[0]);
+            $log->setDevice($device);
 
-        $this->entityManager->persist($log);
-        $this->entityManager->flush();
-        return $log;
+            if ($messageLength > 250) {
+                $context = array_merge($context ?? [], ["messageLong" => $message]);
+            };
+            $log->setContext($this->exceptionContext($context, $this->getAt($exception)));
+
+            foreach ($lastLogs as $lastLog) {
+                if ($lastLog->isSameLog($log)) {
+                    $lastLog->countUp();
+                    $this->entityManager->flush();
+                    return $lastLog;
+                }
+            }
+
+            $this->entityManager->persist($log);
+            $this->entityManager->flush();
+            return $log;
+        } catch (\Throwable $e) {
+            $this->logger->critical('LogService konnte nicht in die DB schreiben', [
+                'logError' => $exception,
+                'message' => $message,
+                'exception' => $e,
+            ]);
+            return null;
+        }
+
     }
 
     /**

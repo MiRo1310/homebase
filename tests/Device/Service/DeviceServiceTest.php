@@ -12,11 +12,13 @@ use App\Log\Service\LogService;
 use App\Repository\Device\DeviceByDeviceNameSpecification;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
+use App\Repository\Log\LogRepository;
 use App\Ssh\SshConnection;
 use App\Tests\Helper\KernelTestCase;
 use Doctrine\ORM\EntityManager;
 use phpseclib4\Net\SSH2;
 use PHPUnit\Framework\MockObject\Stub;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
@@ -32,16 +34,21 @@ class DeviceServiceTest extends KernelTestCase
     private UpdateLogParser $updateLogParser;
 
     private LogService $logService;
+    private LogRepository $logRepository;
+
+    private LoggerInterface $logger;
 
 
     protected function setUp(): void
     {
         $this->sshConnection = $this->createStub(SshConnection::class);
         $this->deviceRepository = $this->createStub(DeviceRepository::class);
+        $this->logRepository = $this->createStub(LogRepository::class);
+        $this->logger = $this->createStub(LoggerInterface::class);
         $this->deviceResourceRepository = $this->createStub(DeviceResourceRepository::class);
         $this->entityManager = $this->createStub(EntityManager::class);
         $this->updateLogParser = new UpdateLogParser();
-        $this->logService = new LogService($this->entityManager);
+        $this->logService = new LogService($this->entityManager, $this->logRepository, $this->logger);
 
         // BufferedOutput sammelt die Ausgabe -> mit $this->output->fetch() prüfen
         $this->output = new BufferedOutput();
