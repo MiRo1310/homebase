@@ -125,8 +125,10 @@ readonly class DeviceCommands
                 $failed++;
             }
         }
-        $output->writeln("Action for " . $failed . " devices failed.");
-        return $failed === 0 ? Command::SUCCESS : Command::FAILURE;
+        $success = $failed === 0;
+
+        $output->writeln($success ? "All done successfully" : "Action for " . $failed . " devices failed.");
+        return $success ? Command::SUCCESS : Command::FAILURE;
     }
 
     private function isDeviceInactive(OutputInterface $output, Device $device): bool

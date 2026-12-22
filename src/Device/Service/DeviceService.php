@@ -184,13 +184,13 @@ readonly class DeviceService
         try {
             $ssh = $this->sshConnection->connectToDevice($device);
             $resource = $this->resourceUsageParser->parseResourceList($ssh->exec(
-                "cat /proc/meminfo; echo '====='; "                               // RAM + Swap in kB, danach Trenner
-                . "df -P -B1 /; echo '====='; "                                             // Root-Dateisystem in Byte (-B1), POSIX-Format (-P), danach Trenner
-                . "date +%s%N; grep usage_usec /sys/fs/cgroup/cpu.stat; sleep 1; "          // Zeit 1 (ns) + CPU-Zähler 1 (µs seit Start), 1 s warten
-                . "date +%s%N; grep usage_usec /sys/fs/cgroup/cpu.stat; "                   // Zeit 2 (ns) + CPU-Zähler 2 → Differenz ergibt Auslastung
-                . "nproc; cat /sys/fs/cgroup/cpu.max; echo '====='; "                       // Kernzahl + CPU-Kontingent ("max ..." = kein Limit → nproc gilt)
-                . "cat /proc/uptime; echo '====='; "                                        // Uptime
-                . "cat /etc/os-release"                                                     // OS-Release
+                "cat /proc/meminfo; echo '====='; "                                                       // RAM + Swap in kB, danach Trenner
+                . "df -P -B1 /; echo '====='; "                                                                     // Root-Dateisystem in Byte (-B1), POSIX-Format (-P), danach Trenner
+                . "date +%s%N; grep usage_usec /sys/fs/cgroup/cpu.stat; sleep 1; "                                  // Zeit 1 (ns) + CPU-Zähler 1 (µs seit Start), 1 s warten
+                . "date +%s%N; grep usage_usec /sys/fs/cgroup/cpu.stat; "                                           // Zeit 2 (ns) + CPU-Zähler 2 → Differenz ergibt Auslastung
+                . "nproc; cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo 'max 100000'; echo '====='; "              // Kernzahl + CPU-Kontingent ("max ..." = kein Limit → nproc gilt)
+                . "cat /proc/uptime; echo '====='; "                                                                // Uptime
+                . "cat /etc/os-release"                                                                             // OS-Release
             ));
         } catch (\Throwable $exception) {
             $this->logService->add(LevelType::Error, ChannelType::DeviceResource, $exception->getMessage(), $device, null, $exception);
