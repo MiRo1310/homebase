@@ -12,10 +12,12 @@ use App\Entity\Device;
 use App\Log\Service\LogService;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\DeviceResource\DeviceResourceRepository;
+use App\Repository\Log\LogRepository;
 use App\Ssh\SshConnection;
 use App\Tests\Helper\KernelTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use phpseclib4\Net\SSH2;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
@@ -23,7 +25,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
  * Reiner Unit-Test: echter DeviceService und echter Parser, aber SSH, Repository und EntityManager als Stubs.
  * Es wird also nie ein echtes Gerät angesprochen.
  */
-class DeviceCommandsUpgradeTest extends KernelTestCase
+class  DeviceCommandsUpgradeTest extends KernelTestCase
 {
     /**
      * Zwei Geräte mit gesetztem Flag, das ERSTE ist nicht erreichbar (connection wirft Exception).
@@ -60,15 +62,17 @@ class DeviceCommandsUpgradeTest extends KernelTestCase
         // wird das zweite Gerät nie geprüft und der Test schlägt fehl
         $deviceRepository = $this->createStub(DeviceRepository::class);
         $deviceRepository->method('findBySpecification')->willReturn([$unreachable, $reachable]);
-
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $logRepository = $this->createStub(LogRepository::class);
+        $logger = $this->createStub(LoggerInterface::class);
         $deviceService = new DeviceService(
             $sshConnection,
             new AptUpgradeParser(),
             new ResourceUsageParser(),
-            $this->createStub(EntityManagerInterface::class),
+            $entityManager,
             $this->createStub(DeviceResourceRepository::class),
             new UpdateLogParser(),
-            new LogService($this->createStub(EntityManagerInterface::class))
+            new LogService($entityManager, $logRepository, $logger)
         );
         $commands = new DeviceCommands($deviceService, $deviceRepository);
 

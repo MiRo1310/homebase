@@ -10,6 +10,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\Entity;
 
+#[ORM\Index(name: 'idx_log_last_seen_at', columns: ['last_seen_at'])]
 #[ORM\HasLifecycleCallbacks]
 #[Entity(repositoryClass: LogRepository::class)]
 class Log
@@ -28,6 +29,9 @@ class Log
     private ChannelType $channel;
 
     #[ORM\Column]
+    private int $count = 1;
+
+    #[ORM\Column]
     private string $message;
 
     /** @var array<string, mixed>|null|list<array<string,mixed>> */
@@ -38,6 +42,9 @@ class Log
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Device $device = null;
 
+    #[ORM\Column]
+    private \DateTimeImmutable $lastSeenAt;
+
     public function __construct(
         LevelType   $level,
         ChannelType $cannel,
@@ -47,6 +54,46 @@ class Log
         $this->setLevel($level);
         $this->setChannel($cannel);
         $this->setMessage($message);
+        $this->lastSeenAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * @param \DateTimeImmutable $lastSeenAt
+     */
+    public function setLastSeenAt(\DateTimeImmutable $lastSeenAt): void
+    {
+        $this->lastSeenAt = $lastSeenAt;
+    }
+
+    /**
+     * @return \DateTimeImmutable
+     */
+    public function getLastSeenAt(): \DateTimeImmutable
+    {
+        return $this->lastSeenAt;
+    }
+
+    /**
+     * @return int
+     */
+    public function getCount(): int
+    {
+        return $this->count;
+    }
+
+    /**
+     * @param int $count
+     */
+    public function setCount(int $count): void
+    {
+        $this->count = $count;
+    }
+
+    public function countUp(): int
+    {
+        $this->lastSeenAt = new \DateTimeImmutable();
+        $this->count++;
+        return $this->count;
     }
 
     /**
@@ -145,5 +192,15 @@ class Log
     public function setCreatedAt(\DateTimeImmutable $createdAt): void
     {
         $this->createdAt = $createdAt;
+    }
+
+    public function isSameLog(Log $log): bool
+    {
+        return
+            $this->level === $log->getLevel() &&
+            $this->message === $log->getMessage() &&
+            $this->device === $log->getDevice() &&
+            $this->channel === $log->getChannel() &&
+            $this->context === $log->getContext();
     }
 }
