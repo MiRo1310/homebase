@@ -1,16 +1,8 @@
-{% set colors ={
-    (constant('App\\Enum\\ColorType::Neutral').value) : 'bg-neutral-600 text-neutral-300',
-    (constant('App\\Enum\\ColorType::Red').value) : "bg-red-900/60 text-red-300",
-    (constant('App\\Enum\\ColorType::Yellow').value) :'bg-yellow-900/60 text-yellow-300',
-    (constant('App\\Enum\\ColorType::Green').value) : 'bg-green-900/60 text-green-300',
-    (constant('App\\Enum\\ColorType::Blue').value):    'bg-blue-900/60 text-blue-300',
-} %}
-
- {% set componentValue = componentValue ?? null %}
+{% set componentValue = componentValue ?? null %}
 {% set show = show ?? true %}
 
 <span
-    class="rounded-full px-2 py-0.75 text-xs {{ colors[color] ?? colors.neutral }} {% if show === false %} hidden {% endif %} {{ class|default }} ">
+    class="rounded-full px-2 py-0.75 text-xs {{ color.badgeClasses ?? colors.neutral }} {% if show === false %} hidden {% endif %} {{ class|default }} ">
     {% if componentValue is not null %}
         {{ componentValue }}
     {% else %}

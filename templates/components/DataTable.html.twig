@@ -1,7 +1,7 @@
 {% set table = table|default([]) %}
 
-<div class="max-w-full overflow-auto">
-    <p class="p-2 text-white">{{ table.tableHeader() }}</p>
+<div class="max-w-full overflow-auto flex-1">
+    <p class="text-white text-2xl mb-4">{{ table.tableHeader() }}</p>
 
     <div>
         <div class="text-white {{ table.filterGroups|length > 0 ?  'min-h-20':'min-h-10' }}">
