@@ -2,10 +2,10 @@
 
 namespace App\Device\Table;
 
-use App\Components\Datatable\BadgeColumn;
-use App\Components\Datatable\BoolColumn;
-use App\Components\Datatable\Column;
-use App\Components\Datatable\DynamicBadgeColumn;
+use App\Components\Datatable\Columns\BadgeColumn;
+use App\Components\Datatable\Columns\BoolColumn;
+use App\Components\Datatable\Columns\Column;
+use App\Components\Datatable\Columns\DynamicBadgeColumn;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TableState;
 use App\Components\Datatable\Types\Badge;

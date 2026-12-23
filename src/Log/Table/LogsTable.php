@@ -2,12 +2,14 @@
 
 namespace App\Log\Table;
 
-use App\Components\Datatable\Column;
-use App\Components\Datatable\DateColumn;
-use App\Components\Datatable\LevelColumn;
-use App\Components\Datatable\PreCodeColumn;
+use App\Components\Datatable\Columns\Column;
+use App\Components\Datatable\Columns\DateColumn;
+use App\Components\Datatable\Columns\LevelColumn;
+use App\Components\Datatable\Columns\PreCodeColumn;
+use App\Components\Datatable\Columns\TextColumn;
+use App\Components\Datatable\Filter\FilterGroup;
+use App\Components\Datatable\Filter\FilterItem;
 use App\Components\Datatable\Table;
-use App\Components\Datatable\TextColumn;
 use App\Entity\Log;
 
 /** @extends Table<Log> */
@@ -29,8 +31,15 @@ class LogsTable extends Table
             new TextColumn("Gerät", fn(Log $d) => $d->getDevice()?->getName() ?? "-", key: "device"),
             new DateColumn("Erste mal aufgetreten", fn(Log $d) => $d->getCreatedAt(), key: "createdAt"),
             new DateColumn("Letzte mal aufgetreten", fn(Log $d) => $d->getLastSeenAt(), key: "lastSeenAt"),
-
         ];
+    }
+
+    /**
+     * @return array<FilterGroup>
+     */
+    public function filterGroups(): array
+    {
+        return [new FilterGroup("level", [new FilterItem("success"), new FilterItem("error", "Fehler")])];
     }
 
     public function tableHeader(): string|null

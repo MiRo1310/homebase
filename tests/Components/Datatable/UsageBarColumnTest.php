@@ -2,7 +2,7 @@
 
 namespace App\Tests\Components\Datatable;
 
-use App\Components\Datatable\UsageBarColumn;
+use App\Components\Datatable\Columns\UsageBarColumn;
 use phpDocumentor\Reflection\Types\Object_;
 use PHPUnit\Framework\TestCase;
 

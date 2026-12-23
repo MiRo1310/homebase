@@ -2,11 +2,11 @@
 
 namespace App\Device\Table;
 
-use App\Components\Datatable\Column;
-use App\Components\Datatable\DynamicTextColumn;
-use App\Components\Datatable\NavigationIconColumn;
+use App\Components\Datatable\Columns\Column;
+use App\Components\Datatable\Columns\DynamicTextColumn;
+use App\Components\Datatable\Columns\NavigationIconColumn;
+use App\Components\Datatable\Columns\TextColumn;
 use App\Components\Datatable\TableState;
-use App\Components\Datatable\TextColumn;
 use App\Components\Datatable\Types\TextObject;
 use App\EndOfLife\DeviceStatus;
 use App\Entity\Device;

@@ -2,15 +2,15 @@
 
 namespace App\Device\Table;
 
-use App\Components\Datatable\BadgeColumn;
-use App\Components\Datatable\Column;
-use App\Components\Datatable\DateColumn;
-use App\Components\Datatable\DeleteIconColumn;
-use App\Components\Datatable\DynamicTextColumn;
-use App\Components\Datatable\IconButtonColumn;
-use App\Components\Datatable\NavigationIconColumn;
+use App\Components\Datatable\Columns\BadgeColumn;
+use App\Components\Datatable\Columns\Column;
+use App\Components\Datatable\Columns\DateColumn;
+use App\Components\Datatable\Columns\DeleteIconColumn;
+use App\Components\Datatable\Columns\DynamicTextColumn;
+use App\Components\Datatable\Columns\IconButtonColumn;
+use App\Components\Datatable\Columns\NavigationIconColumn;
+use App\Components\Datatable\Columns\TextColumn;
 use App\Components\Datatable\TableState;
-use App\Components\Datatable\TextColumn;
 use App\Components\Datatable\Types\TextObject;
 use App\Device\Service\DeviceService;
 use App\Entity\Device;

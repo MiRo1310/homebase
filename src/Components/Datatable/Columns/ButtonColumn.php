@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Components\Datatable;
+namespace App\Components\Datatable\Columns;
 
 use App\Enum\ColumnType;
 
@@ -8,10 +8,10 @@ use App\Enum\ColumnType;
  * @template T of object
  * @extends Column<T>
  */
-class BoolColumn extends Column
+class ButtonColumn extends Column
 {
 
-    /** @param \Closure(T): (bool|null) $value */
+    /** @param \Closure(T): (string|int|float|null) $value */
     public function __construct(
         string           $label,
         private \Closure $value,
@@ -24,15 +24,16 @@ class BoolColumn extends Column
 
     public function renderComponent(): ?ColumnType
     {
-        return ColumnType::BoolIcon;
+        return ColumnType::Button;
     }
 
     /** @param T $row
-     * @return array<string, bool>     *
-     */
+     * @return array<string, string>
+     * */
     public function render(object $row): array
     {
-        return ["value" => ($this->value)($row) ?? false];
+        $value = ($this->value)($row);
 
+        return ["value" => (string)$value];
     }
 }

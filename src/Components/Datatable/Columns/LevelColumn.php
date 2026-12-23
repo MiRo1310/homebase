@@ -1,17 +1,18 @@
 <?php
 
-namespace App\Components\Datatable;
+namespace App\Components\Datatable\Columns;
 
 use App\Enum\ColumnType;
+use App\Enum\LevelType;
 
 /**
  * @template T of object
  * @extends Column<T>
  */
-class TextColumn extends Column
+class LevelColumn extends Column
 {
 
-    /** @param \Closure(T): (string|int|float|null) $value */
+    /** @param \Closure(T): (LevelType) $value */
     public function __construct(
         string           $label,
         private \Closure $value,
@@ -24,15 +25,14 @@ class TextColumn extends Column
 
     public function renderComponent(): ?ColumnType
     {
-        return null;
+        return ColumnType::LevelBadge;
     }
 
-
     /** @param T $row
-     * @return array<string, string>
+     * @return array<string,LevelType>
      * */
     public function render(object $row): array
     {
-        return ["value" => (string)($this->value)($row)];
+        return ["level" => ($this->value)($row)];
     }
 }

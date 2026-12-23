@@ -2,6 +2,9 @@
 
 namespace App\Components\Datatable;
 
+use App\Components\Datatable\Columns\Column;
+use App\Components\Datatable\Filter\FilterGroup;
+
 /** @template T of object */
 abstract class Table
 {
@@ -17,6 +20,14 @@ abstract class Table
     abstract public function tableHeader(): string|null;
 
     /**
+     * @return array<FilterGroup>
+     */
+    public function filterGroups(): array
+    {
+        return [];
+    }
+
+    /**
      * @return array<string, bool>
      */
     public function visibleColumns(): array
@@ -30,6 +41,22 @@ abstract class Table
         }
 
         return $defaultColumns;
+    }
+
+    /**
+     * @return array<string, string|list<string>|array<string, string>>
+     */
+    public function activeFilters(): array
+    {
+        $filter = [];
+        foreach ($this->filterGroups() as $group) {
+            $value = $group->sanitize($this->tableState->filters[$group->filter] ?? null);
+            if ($value !== null) {
+                $filter[$group->filter] = $value;
+            }
+        }
+
+        return $filter;
     }
 
 

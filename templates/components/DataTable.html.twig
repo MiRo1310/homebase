@@ -5,7 +5,8 @@
 
     <div>
         <div class="text-white min-h-10">
-            <span {{ vue_component("ColumnVisibility", {visibleColumns :table.visibleColumns, columns:table.columns}) }}></span>
+
+            <span {{ vue_component("ColumnVisibility", {visibleColumns :table.visibleColumns, columns:table.columns, filterGroups: table.filterGroups, activeFilters:table.activeFilters}) }}></span>
         </div>
     </div>
 

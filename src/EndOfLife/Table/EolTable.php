@@ -2,13 +2,13 @@
 
 namespace App\EndOfLife\Table;
 
-use App\Components\Datatable\BoolColumn;
-use App\Components\Datatable\Column;
-use App\Components\Datatable\DateColumn;
+use App\Components\Datatable\Columns\BoolColumn;
+use App\Components\Datatable\Columns\Column;
+use App\Components\Datatable\Columns\DateColumn;
+use App\Components\Datatable\Columns\TextColumn;
 use App\Components\Datatable\Enum\DateType;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TableState;
-use App\Components\Datatable\TextColumn;
 use App\Entity\OsVersionSupport;
 use Illuminate\Http\Request;
 
