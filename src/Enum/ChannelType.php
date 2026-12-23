@@ -2,9 +2,10 @@
 
 namespace App\Enum;
 
+use App\Components\Datatable\Filter\HasColor;
 use App\Components\Datatable\Filter\HasLabel;
 
-enum ChannelType: string implements HasLabel
+enum ChannelType: string implements HasLabel, HasColor
 {
     case Device = "device";
     case DevicePackageList = "device-package-list";

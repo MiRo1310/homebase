@@ -22,16 +22,16 @@ class LogsTable extends Table
     public function columns(): array
     {
         return [
-            new LevelColumn("Level", fn(Log $d) => $d->getLevel(), key: "level"),
-            new TextColumn("Anzahl", fn(Log $d) => $d->getCount(), key: "count"),
+            new LevelColumn("Level", fn(Log $d) => $d->getLevel(), key: "level", sortable: true),
+            new TextColumn("Anzahl", fn(Log $d) => $d->getCount(), key: "count", sortable: true),
             new TextColumn("Kanal", fn(Log $d) => $d->getChannel()->value, key: "channel"),
             new TextColumn("Nachricht", fn(Log $d) => $d->getMessage(), key: "message"),
             new PreCodeColumn("Kontext", fn(Log $d) => $d->getContext() === null
                 ? ''
                 : (string)json_encode($d->getContext(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), key: "context"),
             new TextColumn("Gerät", fn(Log $d) => $d->getDevice()?->getName() ?? "-", key: "device"),
-            new DateColumn("Erste mal aufgetreten", fn(Log $d) => $d->getCreatedAt(), key: "createdAt"),
-            new DateColumn("Letzte mal aufgetreten", fn(Log $d) => $d->getLastSeenAt(), key: "lastSeenAt"),
+            new DateColumn("Erste mal aufgetreten", fn(Log $d) => $d->getCreatedAt(), key: "createdAt", sortable: true),
+            new DateColumn("Letzte mal aufgetreten", fn(Log $d) => $d->getLastSeenAt(), key: "lastSeenAt", sortable: true),
         ];
     }
 

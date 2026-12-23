@@ -20,9 +20,11 @@ class IconButtonColumn extends Column
         private readonly \Closure $params,
         private readonly ?string  $color = "",
         string                    $align = 'left',
+
+
     )
     {
-        parent::__construct($label, $align);
+        parent::__construct($label, false, $align);
     }
 
     public function renderComponent(): ?ColumnType

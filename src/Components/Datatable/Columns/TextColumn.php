@@ -16,10 +16,11 @@ class TextColumn extends Column
         string           $label,
         private \Closure $value,
         string           $align = 'left',
-        ?string          $key = null
+        ?string          $key = null,
+        bool             $sortable = false
     )
     {
-        parent::__construct($label, $align, $key);
+        parent::__construct($label, $sortable, $align, $key);
     }
 
     public function renderComponent(): ?ColumnType

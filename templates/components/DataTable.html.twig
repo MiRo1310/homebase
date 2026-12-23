@@ -16,7 +16,9 @@
             <twig:Table:TR>
                 {% for column in table.columns %}
                     <twig:Table:ColumnVisibility>
-                        <twig:Table:TH align="{{ column.align }}" class="{{ column.thClasses }}">
+                        <twig:Table:TH align="{{ column.align }}" class="{{ column.thClasses }}"
+                                       nextDir="{{ table.nextSortDir }}"
+                                       sortable="{{ column.sortable }}" key="{{ column.key }}">
                             {{ column.label }}
                         </twig:Table:TH>
                     </twig:Table:ColumnVisibility>

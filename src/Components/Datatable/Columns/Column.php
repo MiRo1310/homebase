@@ -11,8 +11,9 @@ abstract class Column
 {
     public function __construct(
         public string  $label,
+        public bool    $sortable,
         public string  $align = 'left',
-        public ?string $key = null
+        public ?string $key = null,
     )
     {
     }

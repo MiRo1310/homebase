@@ -1,3 +1,16 @@
+{% set sortable = sortable|default(false) %}
+{% set key = key|default %}
+{% set nextDir = nextDir|default(constant('App\\Enum\\SortDirection::Desc').value) %}
 <th {{ attributes.defaults({class: 'px-3 py-2 whitespace-nowrap'}) }}>
-    {% block content %}{% endblock %}
+    {% if sortable %}
+    <a href="{{ path(app.request.attributes.get('_route'),
+        app.request.query.all|merge({sort: key, dir: nextDir})) }}" class="flex items-center gap-2">
+        {% endif %}
+        <span>
+        {% block content %}{% endblock %}
+</span>
+        {% if sortable %}
+        {{ lucide_icon("arrow-down-up", 16) }}
+    </a>
+    {% endif %}
 </th>

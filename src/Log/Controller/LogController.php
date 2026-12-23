@@ -22,7 +22,7 @@ class LogController extends AppController
     public function showLogs(Request $request): Response
     {
         $state = TableState::fromRequest($request);
-        $logs = $this->logFilter->getLogs($state->filters);
+        $logs = $this->logFilter->getLogs($state);
 
         return $this->render("logs/index.html.twig", ["table" => new LogsTable($logs, $state)]);
     }
