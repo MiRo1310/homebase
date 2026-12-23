@@ -4,8 +4,8 @@ namespace App\Log\Controller;
 
 use App\AppController;
 use App\Components\Datatable\TableState;
+use App\Log\Table\LogFilter;
 use App\Log\Table\LogsTable;
-use App\Repository\Log\LogRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class LogController extends AppController
 {
     public function __construct(
-        private readonly LogRepository $logRepository
+        private readonly LogFilter $logFilter
     )
     {
     }
@@ -21,7 +21,9 @@ class LogController extends AppController
     #[Route("/logs", name: "app_logs")]
     public function showLogs(Request $request): Response
     {
-        $logs = $this->logRepository->findBy([], ['createdAt' => 'DESC'], 200);
-        return $this->render("logs/index.html.twig", ["table" => new LogsTable($logs, TableState::fromRequest($request))]);
+        $state = TableState::fromRequest($request);
+        $logs = $this->logFilter->getLogs($state->filters);
+
+        return $this->render("logs/index.html.twig", ["table" => new LogsTable($logs, $state)]);
     }
 }

@@ -2,11 +2,11 @@
 
 namespace App\ScheduledJob\Table;
 
-use App\Components\Datatable\BoolColumn;
-use App\Components\Datatable\Column;
-use App\Components\Datatable\DateColumn;
+use App\Components\Datatable\Columns\BoolColumn;
+use App\Components\Datatable\Columns\Column;
+use App\Components\Datatable\Columns\DateColumn;
+use App\Components\Datatable\Columns\TextColumn;
 use App\Components\Datatable\Table;
-use App\Components\Datatable\TextColumn;
 use App\Entity\ScheduledJob;
 use App\ScheduledJob\Enum\ScheduledCommandType;
 use Cron\CronExpression;

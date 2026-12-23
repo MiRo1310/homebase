@@ -6,8 +6,11 @@ use Symfony\Component\HttpFoundation\Request;
 
 final readonly class TableState
 {
-    /** @param string $hidden */
-    public function __construct(public string $hidden = "[]")
+    /**
+     * @param string $hidden
+     * @param array<mixed> $filters
+     */
+    public function __construct(public string $hidden = "[]", public array $filters = [])
     {
     }
 
@@ -17,6 +20,6 @@ final readonly class TableState
      */
     public static function fromRequest(Request $request): self
     {
-        return new self($request->query->getString('hidden'));
+        return new self($request->query->getString('hidden'), $request->query->all('filters'));
     }
 }

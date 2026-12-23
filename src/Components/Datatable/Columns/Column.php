@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Components\Datatable;
+namespace App\Components\Datatable\Columns;
 
 use App\Components\Datatable\Types\Badge;
 use App\Enum\ColumnType;
