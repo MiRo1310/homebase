@@ -14,11 +14,11 @@ class LogFilter
     }
 
     /**
+     * @param array<mixed> $filters
      * @return list<Log>
      */
     public function getLogs(array $filters): array
     {
-
         return $this->logRepository->findBy($filters, ['createdAt' => 'DESC'], 200);
     }
 

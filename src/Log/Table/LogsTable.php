@@ -8,9 +8,10 @@ use App\Components\Datatable\Columns\LevelColumn;
 use App\Components\Datatable\Columns\PreCodeColumn;
 use App\Components\Datatable\Columns\TextColumn;
 use App\Components\Datatable\Filter\FilterGroup;
-use App\Components\Datatable\Filter\FilterItem;
 use App\Components\Datatable\Table;
 use App\Entity\Log;
+use App\Enum\ChannelType;
+use App\Enum\LevelType;
 
 /** @extends Table<Log> */
 class LogsTable extends Table
@@ -39,7 +40,10 @@ class LogsTable extends Table
      */
     public function filterGroups(): array
     {
-        return [new FilterGroup("level", [new FilterItem("success"), new FilterItem("error", "Fehler")])];
+        return [
+            FilterGroup::fromEnum("level", LevelType::class, "Level"),
+            FilterGroup::fromEnum("Channel", ChannelType::class, "Level"),
+        ];
     }
 
     public function tableHeader(): string|null

@@ -2,7 +2,9 @@
 
 namespace App\Enum;
 
-enum ChannelType: string
+use App\Components\Datatable\Filter\HasLabel;
+
+enum ChannelType: string implements HasLabel
 {
     case Device = "device";
     case DevicePackageList = "device-package-list";
@@ -21,4 +23,22 @@ enum ChannelType: string
     case MailConnect = "mail-connect";
 
     case Schedule = "schedule";
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Device => "Gerät",
+            self::DevicePackageList => "Gerät: Paketlisten",
+            self::DeviceResource => "Gerät: Ressourcen",
+            self::DeviceUpdates => "Gerät: Updates",
+            self::DeviceUpgrade => "Gerät: Upgrade",
+            self::DeviceUpdateFinished => "Gerät: Upgrade beendet",
+            self::DeviceResetUpgradeStarted => "Gerät: Upgrade zurückgesetzt",
+            self::TestConnection => "Verbindungstest",
+            self::ApplicationRefresh => "Anwendung aktualisieren",
+            self::EndOfLifeFetch => "End-of-Life abrufen",
+            self::MailConnect => "Mail-Verbindung",
+            self::Schedule => "Zeitplan",
+        };
+    }
 }
