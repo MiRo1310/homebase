@@ -42,7 +42,7 @@ class LogsTable extends Table
     {
         return [
             FilterGroup::fromEnum("level", LevelType::class, "Level"),
-            FilterGroup::fromEnum("Channel", ChannelType::class, "Level"),
+            FilterGroup::fromEnum("channel", ChannelType::class, "Kanal"),
         ];
     }
 

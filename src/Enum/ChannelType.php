@@ -26,7 +26,7 @@ enum ChannelType: string implements HasLabel
 
     public function label(): string
     {
-        return match ($this) {
+        $label = match ($this) {
             self::Device => "Gerät",
             self::DevicePackageList => "Gerät: Paketlisten",
             self::DeviceResource => "Gerät: Ressourcen",
@@ -39,6 +39,26 @@ enum ChannelType: string implements HasLabel
             self::EndOfLifeFetch => "End-of-Life abrufen",
             self::MailConnect => "Mail-Verbindung",
             self::Schedule => "Zeitplan",
+        };
+
+        return "{$label} ({$this->value})";
+    }
+
+    public function color(): ColorType
+    {
+        return match ($this) {
+            self::Device,
+            self::DevicePackageList,
+            self::DeviceResource,
+            self::DeviceUpdates,
+            self::DeviceUpgrade,
+            self::DeviceUpdateFinished,
+            self::DeviceResetUpgradeStarted,
+            self::TestConnection,
+            self::ApplicationRefresh,
+            self::EndOfLifeFetch,
+            self::MailConnect,
+            self::Schedule => ColorType::Neutral,
         };
     }
 }

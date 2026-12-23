@@ -1,8 +1,9 @@
 <script setup lang="ts">
-
+import {Check} from "@lucide/vue"
 import FadeTransition from "../FadeTransition.vue";
 import Button from "../../shared/Button.vue";
 import {onMounted, ref} from "vue";
+import Backdrop from "./Backdrop.vue";
 
 const props = defineProps<{
     visibleColumns: Record<string, boolean>,
@@ -51,7 +52,8 @@ const reset = () => {
 </script>
 
 <template>
-    <div v-if="open" class="fixed top-0 left-0 w-full h-full z-9998" @click="open = false"/>
+    <Backdrop v-model:open="open"/>
+
     <div class="w-auto relative">
         <FadeTransition>
             <Button @click="open = !open">Spalten</Button>

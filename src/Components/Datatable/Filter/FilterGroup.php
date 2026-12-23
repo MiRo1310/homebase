@@ -32,15 +32,15 @@ class FilterGroup implements \JsonSerializable
     /** @return array{filter:string, filters: array{value: string, label: string}[]} */
     public function jsonSerialize(): array
     {
-        return ['label' => $this->label, 'filter' => $this->filter, 'filters' => array_map(fn(FilterItem $item) => ['value' => $item->value, 'label' => $item->getLabel()], $this->filterItems)];
+        return ['label' => $this->label, 'filter' => $this->filter, 'filters' => array_map(fn(FilterItem $item) => ['value' => $item->value, 'label' => $item->getLabel(), 'colorClasses' => $item->getColorType()->chipClasses()], $this->filterItems)];
     }
 
     /**
-     * @param class-string<\BackedEnum&HasLabel> $enum
+     * @param class-string<\BackedEnum&HasLabel&HasColor> $enum
      */
     public static function fromEnum(string $filter, string $enum, ?string $label = null): self
     {
-        $filterItems = array_map(fn(\BackedEnum $item) => new FilterItem((string)$item->value, $item->label()), $enum::cases());
+        $filterItems = array_map(fn(\BackedEnum $item) => new FilterItem((string)$item->value, $item->color(), $item->label()), $enum::cases());
         return new self($filter, $filterItems, $label);
     }
 }
