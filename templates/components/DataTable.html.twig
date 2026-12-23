@@ -4,9 +4,10 @@
     <p class="p-2 text-white">{{ table.tableHeader() }}</p>
 
     <div>
-        <div class="text-white min-h-10">
+        <div class="text-white {{ table.filterGroups|length > 0 ?  'min-h-20':'min-h-10' }}">
 
-            <span {{ vue_component("ColumnVisibility", {visibleColumns :table.visibleColumns, columns:table.columns, filterGroups: table.filterGroups, activeFilters:table.activeFilters}) }}></span>
+        <span {{ vue_component("TableToolbar", {visibleColumns :table.visibleColumns, columns:table.columns, filterGroups: table.filterGroups, activeFilters:table.activeFilters}) }}
+            {% if table.filterGroups|length > 0 %}  class="min-h-20"{% endif %} ></span>
         </div>
     </div>
 

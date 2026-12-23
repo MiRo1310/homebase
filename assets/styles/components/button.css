@@ -31,6 +31,14 @@
         @apply bg-red-800 hover:bg-red-800/70;
     }
 
+    .btn-inactive {
+        @apply bg-neutral-900/30 hover:bg-neutral-900/10;
+    }
+
+    .btn-active {
+        @apply bg-neutral-900 hover:bg-neutral-900/50 border-blue-800;
+    }
+
     /* Größen */
     .btn-md {
         @apply px-6 py-1.75 rounded-md text-base;

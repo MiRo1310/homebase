@@ -2,7 +2,9 @@
 
 namespace App\Enum;
 
-enum LevelType: string
+use App\Components\Datatable\Filter\HasLabel;
+
+enum LevelType: string implements HasLabel
 {
     case Success = "success";
 

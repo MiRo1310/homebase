@@ -8,7 +8,7 @@ class FilterGroup implements \JsonSerializable
      * @param string $filter
      * @param array<FilterItem> $filterItems
      */
-    public function __construct(public string $filter, public array $filterItems)
+    public function __construct(public string $filter, public array $filterItems, public ?string $label = null)
     {
     }
 
@@ -29,9 +29,18 @@ class FilterGroup implements \JsonSerializable
         return $values === [] ? null : $values;
     }
 
-    /** @return array{filter:string, filters: array{value: string, label: string}} */
+    /** @return array{filter:string, filters: array{value: string, label: string}[]} */
     public function jsonSerialize(): array
     {
-        return ['filter' => $this->filter, 'filters' => array_map(fn(FilterItem $item) => ['value' => $item->value, 'label' => $item->getLabel()], $this->filterItems)];
+        return ['label' => $this->label, 'filter' => $this->filter, 'filters' => array_map(fn(FilterItem $item) => ['value' => $item->value, 'label' => $item->getLabel()], $this->filterItems)];
+    }
+
+    /**
+     * @param class-string<\BackedEnum&HasLabel> $enum
+     */
+    public static function fromEnum(string $filter, string $enum, ?string $label = null): self
+    {
+        $filterItems = array_map(fn(\BackedEnum $item) => new FilterItem((string)$item->value, $item->label()), $enum::cases());
+        return new self($filter, $filterItems, $label);
     }
 }
