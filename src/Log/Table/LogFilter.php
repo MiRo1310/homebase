@@ -2,6 +2,7 @@
 
 namespace App\Log\Table;
 
+use App\Components\Datatable\TableState;
 use App\Entity\Log;
 use App\Repository\Log\LogRepository;
 
@@ -14,12 +15,13 @@ class LogFilter
     }
 
     /**
-     * @param array<mixed> $filters
+     * @param TableState $state
      * @return list<Log>
      */
-    public function getLogs(array $filters): array
+    public function getLogs(TableState $state): array
     {
-        return $this->logRepository->findBy($filters, ['createdAt' => 'DESC'], 200);
+        $orderBy = $state->orderBy;
+        return $this->logRepository->findBy($state->filters, $orderBy ?? ['createdAt' => 'desc'], 200);
     }
 
 }

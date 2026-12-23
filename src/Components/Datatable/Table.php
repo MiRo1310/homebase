@@ -4,6 +4,7 @@ namespace App\Components\Datatable;
 
 use App\Components\Datatable\Columns\Column;
 use App\Components\Datatable\Filter\FilterGroup;
+use App\Enum\SortDirection;
 
 /** @template T of object */
 abstract class Table
@@ -74,5 +75,13 @@ abstract class Table
         return $columns;
     }
 
+    public function nextSortDir(): string
+    {
+        return match ($this->tableState->dir) {
+            null, SortDirection::Asc->value => SortDirection::Desc->value,
+            SortDirection::Desc->value => SortDirection::Asc->value,
+            default => SortDirection::Desc->value
+        };
+    }
 
 }

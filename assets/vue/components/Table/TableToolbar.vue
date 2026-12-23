@@ -48,8 +48,6 @@ const rewriteUrlParams = () => {
         .replaceAll('%5B', '[')
         .replaceAll('%5D', ']')
         .replaceAll('%2C', ',');
-
-
 }
 
 const resetFilters = () => {
