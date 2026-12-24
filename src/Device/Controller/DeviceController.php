@@ -62,12 +62,14 @@ class DeviceController extends AppController
         $tables = [];
 
         foreach ($distributions as $distribution) {
-            $tables[$distribution] = new DevicesTable(
-                $this->filterDevicesByDistribution($distribution, $devices),
+            $rows = $this->filterDevicesByDistribution($distribution, $devices);
+            $table = new DevicesTable(
                 TableState::fromRequest($request),
                 $this->endOfLifeClientService->statusForDevices($devices),
                 label: ucfirst($distribution) . " - Distribution"
             );
+            $table->setRows($rows);
+            $tables[$distribution] = $table;
         }
 
 
@@ -83,12 +85,17 @@ class DeviceController extends AppController
         /** @var array<string, list<Device>> $tables */
         $tables = [];
 
+        $state = TableState::fromRequest($request);
+
         foreach ($distributions as $distribution) {
-            $tables[$distribution] = new DeviceResourcesTable(
-                $this->filterDevicesByDistribution($distribution, $devices),
-                TableState::fromRequest($request),
+            $rows = $this->filterDevicesByDistribution($distribution, $devices);
+            $table = new DeviceResourcesTable(
+                $state,
                 label: ucfirst($distribution) . " - Distribution"
             );
+            $table->setRows($rows);
+
+            $tables[$distribution] = $table;
         }
 
         return $this->render('device/deviceResources.html.twig', ["tables" => $tables]);

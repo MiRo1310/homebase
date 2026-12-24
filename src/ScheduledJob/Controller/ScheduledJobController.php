@@ -21,8 +21,12 @@ class ScheduledJobController extends AbstractController
     #[Route('/scheduled-jobs', name: "scheduled_jobs")]
     public function scheduledJobs(Request $request): Response
     {
-        $jobs = $this->scheduledJobRepository->findAll();
+        $state = TableState::fromRequest($request);
+        $table = new ScheduledJobsTable($state);
 
-        return $this->render("scheduled_jobs/scheduled_jobs.html.twig", ["table" => new ScheduledJobsTable($jobs, TableState::fromRequest($request))]);
+        $jobs = $this->scheduledJobRepository->findAll();
+        $table->setRows($jobs);
+
+        return $this->render("scheduled_jobs/scheduled_jobs.html.twig", ["table" => $table]);
     }
 }

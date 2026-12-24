@@ -33,13 +33,16 @@ class DeviceOsVersionController extends AppController
         $tables = [];
 
         foreach ($distributions as $distribution) {
-            $tables[$distribution] = new DevicesOsVersionTable(
-                $this->filterDevicesByDistribution($distribution, $devices),
+            $rows = $this->filterDevicesByDistribution($distribution, $devices);
+            $table = new DevicesOsVersionTable(
+
                 TableState::fromRequest($request),
                 $this->endOfLifeClientService->statusForDevices($devices),
                 label: ucfirst($distribution) . " - Distribution",
                 distribution: $distribution
             );
+            $table->setRows($rows);
+            $tables[$distribution] = $table;
         }
 
         return $this->render("device/deviceOsVersion.html.twig", ["tables" => $tables]);

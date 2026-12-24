@@ -10,10 +10,9 @@ final readonly class TableState
     /**
      * @param string $hidden
      * @param array<mixed> $filters
-     * @param array<string,'asc'|'desc'>|null $orderBy
-     * @param string|null $dir
+     * @param Sort $sort
      */
-    public function __construct(public string $hidden = "[]", public array $filters = [], public ?array $orderBy = null, public ?string $dir = null)
+    public function __construct(public Sort $sort, public string $hidden = "[]", public array $filters = [])
     {
     }
 
@@ -24,11 +23,11 @@ final readonly class TableState
     public static function fromRequest(Request $request): self
     {
         $query = $request->query;
+        /** @var string|null $sort */
         $sort = $query->get("sort");
         $dir = $query->get("dir");
         $dir = $dir ? SortDirection::tryFrom($dir) : null;
 
-        $orderBy = $sort && $dir ? [($sort) => $dir->value] : null;
-        return new self($query->getString('hidden'), $query->all('filters'), $orderBy, $dir?->value);
+        return new self(new Sort($sort, $dir), $query->getString('hidden'), $query->all('filters'));
     }
 }

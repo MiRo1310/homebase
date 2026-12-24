@@ -9,11 +9,33 @@ use App\Enum\SortDirection;
 /** @template T of object */
 abstract class Table
 {
-    /** @param list<T> $rows */
-    public function __construct(public readonly array $rows, private readonly TableState $tableState)
+    /** @var list<T> $rows */
+    public array $rows = [];
+
+    /**
+     * @var list<string> $validColumnKeys
+     */
+    private array $validColumnKeys;
+
+    public function __construct(private readonly TableState $tableState)
     {
+        $this->validColumnKeys = array_values(
+            array_filter(
+                array_map(
+                    fn($column) => $column->key,
+                    $this->columns()),
+                fn($column) => $column !== null)
+        );
     }
 
+    /**
+     * @param list<T> $rows
+     * @return void
+     */
+    public function setRows(array $rows): void
+    {
+        $this->rows = $rows;
+    }
 
     /** @return list<Column<T>> */
     abstract public function columns(): array;
@@ -77,11 +99,39 @@ abstract class Table
 
     public function nextSortDir(): string
     {
-        return match ($this->tableState->dir) {
-            null, SortDirection::Asc->value => SortDirection::Desc->value,
-            SortDirection::Desc->value => SortDirection::Asc->value,
-            default => SortDirection::Desc->value
+        return match ($this->tableState->sort->dir) {
+            null, SortDirection::Asc => SortDirection::Desc->value,
+            SortDirection::Desc => SortDirection::Asc->value,
         };
     }
 
+
+    private function getDefaultSort(): Sort
+    {
+        return new Sort("createdAt", SortDirection::Desc);
+    }
+
+    /**
+     * @return array<string, 'desc'|'asc'>
+     */
+    public function activeSort(): array
+    {
+        if ($this->isValidColumKey($this->tableState->sort->field)) {
+            return $this->tableState->sort->orderBy();
+        }
+
+        if ($this->isValidColumKey($this->getDefaultSort()->field)) {
+            return $this->getDefaultSort()->orderBy();
+        }
+        return [];
+    }
+
+    private function isValidColumKey(?string $key): bool
+    {
+        if ($key === null) {
+            return false;
+        }
+
+        return in_array($key, $this->validColumnKeys);
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Tests\Table;
 
+use App\Components\Datatable\Sort;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TableState;
 use App\Device\Table\DeviceResourcesTable;
@@ -23,12 +24,14 @@ class TableTest extends KernelTestCase
     /** @return iterable<string, array{\Closure(): Table<*>, class-string}> */
     public static function tables(): iterable
     {
-        yield 'logs' => [fn() => new LogsTable([], new TableState()), Log::class];
-        yield 'devices' => [fn() => new DevicesTable([], new TableState(), [], 'Geräte'), Device::class];
-        yield 'scheduled' => [fn() => new ScheduledJobsTable([], new TableState()), ScheduledJob::class];
-        yield 'deviceResources' => [fn() => new DeviceResourcesTable([], new TableState(), 'Ressourcen'), Device::class];
-        yield 'devicesOsVersion' => [fn() => new DevicesOsVersionTable([], new TableState(), [], 'Os-Versionen', 'debian'), Device::class];
-        yield 'eol' => [fn() => new EolTable([], new TableState(), 'End of Life', 'debian'), OsVersionSupport::class];
+        $tableState = new TableState(new Sort(null, null), "[]", []);
+
+        yield 'logs' => [fn() => new LogsTable($tableState), Log::class];
+        yield 'devices' => [fn() => new DevicesTable($tableState, [], 'Geräte'), Device::class];
+        yield 'scheduled' => [fn() => new ScheduledJobsTable($tableState), ScheduledJob::class];
+        yield 'deviceResources' => [fn() => new DeviceResourcesTable($tableState, 'Ressourcen'), Device::class];
+        yield 'devicesOsVersion' => [fn() => new DevicesOsVersionTable($tableState, [], 'Os-Versionen', 'debian'), Device::class];
+        yield 'eol' => [fn() => new EolTable($tableState, 'End of Life', 'debian'), OsVersionSupport::class];
     }
 
     /**

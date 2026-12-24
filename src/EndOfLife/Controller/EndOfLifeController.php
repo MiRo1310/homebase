@@ -28,16 +28,20 @@ class EndOfLifeController extends AppController
         $distributions = $this->deviceResourceRepository->findDistinctOsIds();
         /** @var array<string, list<Device>> $tables */
         $tables = [];
+        $state = TableState::fromRequest($request);
 
         /** @var list<OsVersionSupport> $rows */
         $rows = $this->osVersionSupportRepository->findBy([], ['osId' => 'ASC', 'releaseDate' => 'DESC']);
         foreach ($distributions as $distribution) {
-            $tables[$distribution] = new EolTable(
-                array_values(array_filter($rows, fn(OsVersionSupport $support) => $support->getOsId() === $distribution)),
-                TableState::fromRequest($request),
+            $rows = array_values(array_filter($rows, fn(OsVersionSupport $support) => $support->getOsId() === $distribution));
+            $table = new EolTable(
+                $state,
                 label: ucfirst($distribution) . " - Distribution",
                 distribution: $distribution
             );
+            $table->setRows($rows);
+
+            $tables[$distribution] = $table;
         }
 
         return $this->render("osVersion/osVersion.html.twig", ["tables" => $tables]);

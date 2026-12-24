@@ -13,9 +13,9 @@ use App\Entity\Device;
 
 class DevicesOsVersionTable extends AbstractDeviceTable
 {
-    public function __construct(array $rows, TableState $tableState, array $deviceStatuses, private readonly string $label, private readonly string $distribution)
+    public function __construct(TableState $tableState, array $deviceStatuses, private readonly string $label, private readonly string $distribution)
     {
-        parent::__construct($rows, $tableState, $deviceStatuses);
+        parent::__construct($tableState, $deviceStatuses);
     }
 
 

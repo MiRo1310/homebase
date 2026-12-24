@@ -19,13 +19,12 @@ abstract class AbstractDeviceTable extends Table
 {
 
     /**
-     * @param list<Device> $rows
      * @param TableState $tableState
      * @param array<string, DeviceStatus> $deviceStatuses
      */
-    public function __construct(array $rows, TableState $tableState, protected readonly array $deviceStatuses)
+    public function __construct(TableState $tableState, protected readonly array $deviceStatuses)
     {
-        parent::__construct($rows, $tableState);
+        parent::__construct($tableState);
     }
 
     /**
