@@ -15,9 +15,9 @@ use App\Entity\Device;
 class DeviceResourcesTable extends Table
 {
 
-    public function __construct(array $rows, TableState $tableState, private readonly string $label)
+    public function __construct(TableState $tableState, private readonly string $label)
     {
-        parent::__construct($rows, $tableState);
+        parent::__construct($tableState);
     }
 
     /**

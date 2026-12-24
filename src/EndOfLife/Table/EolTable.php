@@ -10,15 +10,14 @@ use App\Components\Datatable\Enum\DateType;
 use App\Components\Datatable\Table;
 use App\Components\Datatable\TableState;
 use App\Entity\OsVersionSupport;
-use Illuminate\Http\Request;
 
 
 /** @extends Table<OsVersionSupport> */
 class EolTable extends Table
 {
-    public function __construct(array $rows, TableState $tableState, private readonly string $label, private readonly string $distribution)
+    public function __construct(TableState $tableState, private readonly string $label, private readonly string $distribution)
     {
-        parent::__construct($rows, $tableState);
+        parent::__construct($tableState);
     }
 
     /**

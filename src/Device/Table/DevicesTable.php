@@ -19,9 +19,9 @@ use App\Enum\ColorType;
 
 class DevicesTable extends AbstractDeviceTable
 {
-    public function __construct(array $rows, TableState $tableState, array $deviceStatuses, private string $label)
+    public function __construct(TableState $tableState, array $deviceStatuses, private string $label)
     {
-        parent::__construct($rows, $tableState, $deviceStatuses);
+        parent::__construct($tableState, $deviceStatuses);
     }
 
     /**
