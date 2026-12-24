@@ -1,8 +1,13 @@
 {% set componentValue = componentValue ?? null %}
 {% set show = show ?? true %}
 
+{% set color = color ?? 'neutral' %}
+{% set color = color.value is defined
+    ? color
+    : constant('App\\Enum\\ColorType::' ~ color|capitalize) %}
+
 <span
-    class="rounded-full px-2 py-0.75 text-xs {{ color.badgeClasses ?? colors.neutral }} {% if show === false %} hidden {% endif %} {{ class|default }} ">
+    class="rounded-full px-2 py-0.75 text-xs {{ color.badgeClasses }} {% if show === false %} hidden {% endif %} {{ class|default }} ">
     {% if componentValue is not null %}
         {{ componentValue }}
     {% else %}
