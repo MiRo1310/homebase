@@ -34,16 +34,18 @@ class BadgeColumn extends Column
     }
 
     /** @param T $row
-     * @return array<string, string|bool|int>
-     * */
+     * @return array{color:ColorType, componentValue: string, show:bool}
+     *
+     */
     public function render(object $row): array
     {
         $value = ($this->value)($row);
 
         $hideOnNull = $this->hideOnZero && $value === 0;
         return [
-            "color" => $this->color->value,
+            "color" => $this->color,
             "componentValue" => $this->columnValue . ($this->hideValue || $value instanceof \DateTimeImmutable ? "" : (string)($value ?? "-")),
             "show" => $value !== null && $value !== "" && !$hideOnNull];
     }
 }
+

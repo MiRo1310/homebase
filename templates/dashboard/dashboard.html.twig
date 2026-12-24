@@ -3,124 +3,128 @@
 {% block title %}{{ page_title('Dashboard') }}{% endblock %}
 
 {% block body %}
-    <div class="mb-6 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
+    <div>
+        <div class="mb-6 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
 
-        <twig:imageVersion application="{{ constant('App\\Release\\Enum\\Application::HOMEBASE') }}"
-                           versions="{{ versions }}"/>
-        <twig:imageVersion application="{{ constant('App\\Release\\Enum\\Application::CSHARP') }}"
-                           versions="{{ versions }}"/>
-    </div>
+            <twig:imageVersion application="{{ constant('App\\Release\\Enum\\Application::HOMEBASE') }}"
+                               versions="{{ versions }}"/>
+            <twig:imageVersion application="{{ constant('App\\Release\\Enum\\Application::CSHARP') }}"
+                               versions="{{ versions }}"/>
+        </div>
 
-    {% set lastResourceSync = scheduledJob?.lastRunAt %}
-    {% set resourceSyncSuccess = scheduledJob?.success %}
+        {% set lastResourceSync = scheduledJob?.lastRunAt %}
+        {% set resourceSyncSuccess = scheduledJob?.success %}
 
-    <div class="grid w-full grid-cols-1 gap-4 text-white lg:grid-cols-2 2xl:grid-cols-4">
+        <div class="grid w-full grid-cols-1 gap-4 text-white lg:grid-cols-2 2xl:grid-cols-4">
 
-        <twig:dashboardCard path="{{ path('devices') }}" icon="server" title="Geräte" key="verwaltete Geräte"
-                            value="{{ deviceCount }}">
-            <div class="flex items-center justify-between flex-wrap gap-4 relative">
-                <div class="mt-auto flex flex-wrap gap-2 text-xs">
-                    <twig:badge
-                        color="{{ updateCount > 0 ? 'yellow' : 'green' }}">{{ updateCount }} {{ updateCount == 1 ? 'Update' : 'Updates' }}</twig:badge>
+            <twig:dashboardCard path="{{ path('devices') }}" icon="server" title="Geräte" key="verwaltete Geräte"
+                                value="{{ deviceCount }}">
+                <div class="flex items-center justify-between flex-wrap gap-4 relative">
+                    <div class="mt-auto flex flex-wrap gap-2 text-xs">
+                        <twig:badge
+                            color="{{ updateCount > 0 ? 'yellow' : 'green' }}">{{ updateCount }} {{ updateCount == 1 ? 'Update' : 'Updates' }}</twig:badge>
 
-                    {% if securityCount > 0 %}
-                        <twig:badge color="red">{{ securityCount }} Sicherheit</twig:badge>
+                        {% if securityCount > 0 %}
+                            <twig:badge color="red">{{ securityCount }} Sicherheit</twig:badge>
+                        {% endif %}
+                    </div>
+                    {% if updatingDevicesCount == 0 %}
+                        <twig:badge color="green">Geräte die upgraden: {{ updatingDevicesCount }}</twig:badge>
+                    {% endif %}
+                    <twig:badge class="absolute right-0 -top-10"
+                                color="{{ deviceWithLastestOsVersion == deviceCount?'green': 'yellow' }}"> {{ deviceWithLastestOsVersion }}
+                        / {{ deviceCount }} sind aktuell
+                    </twig:badge>
+                </div>
+            </twig:dashboardCard>
+
+            <twig:dashboardCard path="{{ path('device-os-versions') }}" icon="refresh-ccw-dot"
+                                title="Geräte Os Versionen"
+                                key="Geräte mit abgelaufener Version"
+                                value="{{ eolExpiredDevicesCount }}">
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <div class="mt-auto flex flex-wrap gap-2 text-xs">
+
+                        {% if eolExpiredDevicesCount > 0 %}
+                            <twig:badge color="red">{{ eolExpiredDevicesCount }} Geräte müssen geupdatet werden
+                            </twig:badge>
+                        {% endif %}
+
+                        {% if eolDevicesCount > 0 %}
+                            <twig:badge color="yellow">{{ eolDevicesCount }} Geräte sollten bald geupdated werden
+                            </twig:badge>
+                        {% endif %}
+                    </div>
+                    {% if updatingDevicesCount > 0 %}
+                        <twig:badge color="green">Geräte die upgraden: {{ updatingDevicesCount }}</twig:badge>
                     {% endif %}
                 </div>
-                {% if updatingDevicesCount == 0 %}
-                    <twig:badge color="green">Geräte die upgraden: {{ updatingDevicesCount }}</twig:badge>
-                {% endif %}
-                <twig:badge class="absolute right-0 -top-10"
-                            color="{{ deviceWithLastestOsVersion == deviceCount?'green': 'yellow' }}"> {{ deviceWithLastestOsVersion }}
-                    / {{ deviceCount }} sind aktuell
-                </twig:badge>
-            </div>
-        </twig:dashboardCard>
+            </twig:dashboardCard>
 
-        <twig:dashboardCard path="{{ path('device-os-versions') }}" icon="refresh-ccw-dot" title="Geräte Os Versionen"
-                            key="Geräte mit abgelaufener Version"
-                            value="{{ eolExpiredDevicesCount }}">
-            <div class="flex items-center justify-between flex-wrap gap-4">
-                <div class="mt-auto flex flex-wrap gap-2 text-xs">
+            <twig:dashboardCard path="{{ path('device_resources') }}" icon="activity" title="Ressourcen"
+                                key="CPU im Schnitt"
+                                value="{{ avgCpu > 0 ? avgCpu :"-" }} %">
 
-                    {% if eolExpiredDevicesCount > 0 %}
-                        <twig:badge color="red">{{ eolExpiredDevicesCount }} Geräte müssen geupdatet werden</twig:badge>
-                    {% endif %}
+                <div class="mt-auto flex flex-wrap gap-2 text-xs items-center justify-between">
+                    <p class="text-xs text-neutral-400">Letzte
+                        Messung: {{ lastResourceSync ? lastResourceSync|date('d.m.Y H:i') : '–' }}</p>
+                    <twig:badge
+                        color="{{ resourceSyncSuccess === null ?constant('App\\Enum\\ColorType::Yellow') :resourceSyncSuccess  ? constant('App\\Enum\\ColorType::Green') : constant('App\\Enum\\ColorType::Red')  }}">
+                        {{ resourceSyncSuccess === null ? 'Noch nicht gelaufen': resourceSyncSuccess ? 'Erfolgreich' : 'Fehlgeschlagen' }}
+                    </twig:badge>
+                </div>
 
-                    {% if eolDevicesCount > 0 %}
-                        <twig:badge color="yellow">{{ eolDevicesCount }} Geräte sollten bald geupdated werden
+            </twig:dashboardCard>
+
+            <twig:dashboardCard path="{{ path('scheduled_jobs') }}" icon="layers" title="Scheduled Jobs"
+                                key="Jobs"
+                                value="{{ scheduledJobsCount ??"-" }}">
+                <div class="mt-auto flex flex-wrap gap-2 text-xs items-center justify-between">
+
+                    <twig:badge color="{{ constant('App\\Enum\\ColorType::Green') }}">
+                        {{ scheduledJobsSucceeded ?? 0 }} erfolgreich
+                    </twig:badge>
+                    {% if scheduledJobsFailed > 0 %}
+                        <twig:badge color="{{ constant('App\\Enum\\ColorType::Red') }}">
+                            {{ scheduledJobsFailed }} fehlgeschlagen
                         </twig:badge>
                     {% endif %}
                 </div>
-                {% if updatingDevicesCount > 0 %}
-                    <twig:badge color="green">Geräte die upgraden: {{ updatingDevicesCount }}</twig:badge>
-                {% endif %}
-            </div>
-        </twig:dashboardCard>
+            </twig:dashboardCard>
 
-        <twig:dashboardCard path="{{ path('device_resources') }}" icon="activity" title="Ressourcen"
-                            key="CPU im Schnitt"
-                            value="{{ avgCpu > 0 ? avgCpu :"-" }} %">
+            <twig:dashboardCard path="{{ path('app_logs') }}" icon="logs" title="Logs"
+                                key="gespeicherte Logs"
+                                value="{{ logsCount }}">
+                <div class="mt-auto flex flex-wrap gap-2 text-xs items-center">
 
-            <div class="mt-auto flex flex-wrap gap-2 text-xs items-center justify-between">
-                <p class="text-xs text-neutral-400">Letzte
-                    Messung: {{ lastResourceSync ? lastResourceSync|date('d.m.Y H:i') : '–' }}</p>
-                <twig:badge
-                    color="{{ resourceSyncSuccess === null ?'yellow' :resourceSyncSuccess  ? 'green' : 'red' }}">
-                    {{ resourceSyncSuccess === null ? 'Noch nicht gelaufen': resourceSyncSuccess ? 'Erfolgreich' : 'Fehlgeschlagen' }}
-                </twig:badge>
-            </div>
-
-        </twig:dashboardCard>
-
-        <twig:dashboardCard path="{{ path('scheduled_jobs') }}" icon="layers" title="Scheduled Jobs"
-                            key="Jobs"
-                            value="{{ scheduledJobsCount ??"-" }}">
-            <div class="mt-auto flex flex-wrap gap-2 text-xs items-center justify-between">
-
-                <twig:badge color="green">
-                    {{ scheduledJobsSucceeded ?? 0 }} erfolgreich
-                </twig:badge>
-                {% if scheduledJobsFailed > 0 %}
-                    <twig:badge color="red">
-                        {{ scheduledJobsFailed }} fehlgeschlagen
+                    <twig:badge color="{{ constant('App\\Enum\\ColorType::Green') }}">
+                        {{ logsSucceeded }} Info
                     </twig:badge>
-                {% endif %}
-            </div>
-        </twig:dashboardCard>
+                    {% if logsWarning > 0 %}
+                        <twig:badge color="{{ constant('App\\Enum\\ColorType::Yellow') }}">
+                            {{ logsWarning }} Warnung
+                        </twig:badge>
+                    {% endif %}
+                    {% if logsFailed > 0 %}
+                        <twig:badge color="{{ constant('App\\Enum\\ColorType::Red') }}">
+                            {{ logsFailed }} Fehler
+                        </twig:badge>
+                    {% endif %}
+                </div>
+            </twig:dashboardCard>
 
-        <twig:dashboardCard path="{{ path('app_logs') }}" icon="logs" title="Logs"
-                            key="gespeicherte Logs"
-                            value="{{ logsCount }}">
-            <div class="mt-auto flex flex-wrap gap-2 text-xs items-center">
+            <twig:dashboardCard path="{{ path('os-versions') }}" icon="square-stack" title="Distributions Releases"
+                                key="genutzte Distributionen"
+                                value="{{ usedDistribution|length }}">
+                <div class="mt-auto flex flex-wrap gap-2 text-xs items-center">
+                    {% for distribution in usedDistribution %}
+                        <twig:badge color="{{ constant('App\\Enum\\ColorType::Green') }}">
+                            {{ distribution }}
+                        </twig:badge>
+                    {% endfor %}
 
-                <twig:badge color="green">
-                    {{ logsSucceeded }} Info
-                </twig:badge>
-                {% if logsWarning > 0 %}
-                    <twig:badge color="yellow">
-                        {{ logsWarning }} Warnung
-                    </twig:badge>
-                {% endif %}
-                {% if logsFailed > 0 %}
-                    <twig:badge color="red">
-                        {{ logsFailed }} Fehler
-                    </twig:badge>
-                {% endif %}
-            </div>
-        </twig:dashboardCard>
-
-        <twig:dashboardCard path="{{ path('os-versions') }}" icon="square-stack" title="Distributions Releases"
-                            key="genutzte Distributionen"
-                            value="{{ usedDistribution|length }}">
-            <div class="mt-auto flex flex-wrap gap-2 text-xs items-center">
-                {% for distribution in usedDistribution %}
-                    <twig:badge color="green">
-                        {{ distribution }}
-                    </twig:badge>
-                {% endfor %}
-
-            </div>
-        </twig:dashboardCard>
+                </div>
+            </twig:dashboardCard>
+        </div>
     </div>
 {% endblock %}

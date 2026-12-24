@@ -36,9 +36,11 @@
     </div>
 </header>
 
-<div class="px-2 flex-1 flex ">
+<div class="px-2 flex-1 flex-col">
     <div {{ vue_component("Notifications", {messages : app.flashes}) }}></div>
-    {% block body %}{% endblock %}
+    <div>
+        {% block body %}{% endblock %}
+    </div>
 </div>
 
 
