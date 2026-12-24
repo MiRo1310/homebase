@@ -7,6 +7,7 @@ use App\Enum\ChannelType;
 use App\Enum\LevelType;
 use App\Log\Service\LogService;
 use App\Repository\Log\LogRepository;
+use App\Repository\Log\LogsByTimeWindowSpecification;
 use App\Tests\Helper\KernelTestCase;
 
 class LogServiceTest extends KernelTestCase
@@ -39,12 +40,12 @@ class LogServiceTest extends KernelTestCase
         static::assertSame($countBefore, $countAfter);
     }
 
-    /** Erstes Log per setLastSeenAt() auf -31 Minuten setzen, dann gleiches Log hinzufügen → 2 Einträge, beide count = 1 */
+    /** Erstes Log per setLastSeenAt() auf - konfigurierte Minuten + 1 setzen, dann gleiches Log hinzufügen → 2 Einträge, beide count = 1 */
     public function testCreatesNewLogOutsideTimeWindow(): void
     {
         $log = $this->get(LogService::class)->add(LevelType::Success, ChannelType::Device, "Test");
 
-        $log?->setLastSeenAt(new \DateTimeImmutable()->modify("-" . 31 . "minutes"));
+        $log?->setLastSeenAt(new \DateTimeImmutable()->modify("-" . LogsByTimeWindowSpecification::TIME_WINDOW_MINUTES + 1 . "minutes"));
         $this->entityManger()->flush();
 
         $this->get(LogService::class)->add(LevelType::Success, ChannelType::Device, "Test");
