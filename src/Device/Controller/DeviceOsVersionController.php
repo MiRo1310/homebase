@@ -35,7 +35,6 @@ class DeviceOsVersionController extends AppController
         foreach ($distributions as $distribution) {
             $rows = $this->filterDevicesByDistribution($distribution, $devices);
             $table = new DevicesOsVersionTable(
-
                 TableState::fromRequest($request),
                 $this->endOfLifeClientService->statusForDevices($devices),
                 label: ucfirst($distribution) . " - Distribution",
