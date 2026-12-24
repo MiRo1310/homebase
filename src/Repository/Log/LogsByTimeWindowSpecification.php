@@ -7,7 +7,7 @@ use Doctrine\ORM\QueryBuilder;
 
 class LogsByTimeWindowSpecification implements Specification
 {
-    private const int TIME_WINDOW = 30;
+    public const int TIME_WINDOW_MINUTES = 24 * 60 + 30;
 
     public function getAlias(): string
     {
@@ -19,6 +19,6 @@ class LogsByTimeWindowSpecification implements Specification
         return $qb
             ->andWhere("l.lastSeenAt > :d")
             ->orderBy("l.lastSeenAt", "DESC")
-            ->setParameter("d", new \DateTimeImmutable()->modify("-" . self::TIME_WINDOW . " minute"));
+            ->setParameter("d", new \DateTimeImmutable()->modify("-" . self::TIME_WINDOW_MINUTES . " minute"));
     }
 }
