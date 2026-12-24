@@ -115,6 +115,8 @@ readonly class DeviceCommands
         }
 
         $failed = 0;
+        /** @var string[] $failedDevices */
+        $failedDevices = [];
         foreach ($devices as $device) {
             if ($this->isDeviceInactive($output, $device)) {
                 continue;
@@ -122,12 +124,17 @@ readonly class DeviceCommands
 
             $success = $closure($device);
             if (!$success) {
+                $failedDevices[] = $device->getName();
                 $failed++;
             }
         }
         $success = $failed === 0;
 
-        $output->writeln($success ? "All done successfully" : "Action for " . $failed . " devices failed.");
+        $output->writeln(
+            $success
+                ? "All done successfully"
+                : "Action for " . $failed . " devices failed. DeviceNames: [" . implode(",", $failedDevices) . "]"
+        );
         return $success ? Command::SUCCESS : Command::FAILURE;
     }
 
