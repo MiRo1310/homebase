@@ -33,13 +33,13 @@ class EndOfLifeController extends AppController
         /** @var list<OsVersionSupport> $rows */
         $rows = $this->osVersionSupportRepository->findBy([], ['osId' => 'ASC', 'releaseDate' => 'DESC']);
         foreach ($distributions as $distribution) {
-            $rows = array_values(array_filter($rows, fn(OsVersionSupport $support) => $support->getOsId() === $distribution));
+            $filteredRows = array_values(array_filter($rows, fn(OsVersionSupport $support) => $support->getOsId() === $distribution));
             $table = new EolTable(
                 $state,
                 label: ucfirst($distribution) . " - Distribution",
                 distribution: $distribution
             );
-            $table->setRows($rows);
+            $table->setRows($filteredRows);
 
             $tables[$distribution] = $table;
         }
