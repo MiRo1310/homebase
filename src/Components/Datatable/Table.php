@@ -9,6 +9,15 @@ use App\Enum\SortDirection;
 /** @template T of object */
 abstract class Table
 {
+    /** Bis zu so vielen Seiten werden alle Buttons angezeigt. */
+    private const int MAX_PAGINATION_BUTTONS = 9;
+    /** Seiten links und rechts neben der aktuellen Seite. */
+    private const int PAGINATION_NEIGHBOURS = 2;
+    public const string PAGINATION_SEPARATOR = "-";
+
+    public const array ITEMS_PER_PAGE = [10, 20, 30, 50, 100];
+    public const int MAX_ITEMS_PER_PAGE = 200;
+
     /** @var list<T> $rows */
     public array $rows = [];
 
@@ -16,6 +25,8 @@ abstract class Table
      * @var list<string> $validColumnKeys
      */
     private array $validColumnKeys;
+
+    private int $totalCount = 0;
 
     public function __construct(private readonly TableState $tableState)
     {
@@ -133,5 +144,81 @@ abstract class Table
         }
 
         return in_array($key, $this->validColumnKeys);
+    }
+
+    public function itemsPerPage(): int
+    {
+        return min(self::MAX_ITEMS_PER_PAGE, max(1, $this->tableState->perPage));
+    }
+
+    /**
+     * @return array|int[]
+     */
+    public function itemsPerPageOptions(): array
+    {
+        $itemsPerPage = $this->itemsPerPage();
+        if (in_array($itemsPerPage, self::ITEMS_PER_PAGE)) {
+            return self::ITEMS_PER_PAGE;
+        }
+        $array = self::ITEMS_PER_PAGE;
+        $array [] = $itemsPerPage;
+        sort($array);
+        return $array;
+    }
+
+    /**
+     * Seitenleiste: erste Seite, ein Fenster um die aktuelle Seite, letzte Seite.
+     * Lücken werden mit PAGINATION_SEPARATOR markiert, z. B. [1, "-", 8, 9, 10, 11, 12, "-", 50].
+     * Das Fenster hat immer dieselbe Breite, damit die Leiste beim Blättern nicht springt.
+     *
+     * @return list<int|string>
+     */
+    public function pages(): array
+    {
+        $lastPage = $this->lastPage();
+        if ($lastPage <= self::MAX_PAGINATION_BUTTONS) {
+            return range(1, $lastPage);
+        }
+
+        $windowSize = self::PAGINATION_NEIGHBOURS * 2 + 1;
+        $from = max(2, min($this->currentPage() - self::PAGINATION_NEIGHBOURS, $lastPage - $windowSize));
+        $to = $from + $windowSize - 1;
+
+        $pages = [1];
+        if ($from > 2) {
+            $pages[] = self::PAGINATION_SEPARATOR;
+        }
+        array_push($pages, ...range($from, $to));
+        if ($to < $lastPage - 1) {
+            $pages[] = self::PAGINATION_SEPARATOR;
+        }
+        $pages[] = $lastPage;
+
+        return $pages;
+    }
+
+    public function setTotalCount(int $total): void
+    {
+        $this->totalCount = $total;
+    }
+
+    public function lastPage(): int
+    {
+        return max(1, (int)ceil($this->totalCount / $this->itemsPerPage()));
+    }
+
+    public function currentPage(): int
+    {
+        return max(1, min($this->tableState->page, $this->lastPage()));
+    }
+
+    public function offset(): int
+    {
+        return ($this->currentPage() - 1) * $this->itemsPerPage();
+    }
+
+    public function pageInfo(): string
+    {
+        return $this->currentPage() . " - " . $this->lastPage() . " von " . $this->totalCount;
     }
 }

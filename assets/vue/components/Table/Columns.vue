@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import {Check} from "@lucide/vue"
-import FadeTransition from "../FadeTransition.vue";
-import Button from "../../shared/Button.vue";
 import {onMounted, ref} from "vue";
-import Backdrop from "./Backdrop.vue";
+import DropDown from "./DropDown.vue";
+import Button from "../../shared/Button.vue";
 
 const props = defineProps<{
     visibleColumns: Record<string, boolean>,
     columns: { label: string, key?: string | null, align: string }[]
 }>()
 
-const open = ref(false);
 const hidden = ref<string[]>([]);
-
 
 const urlParams = new URLSearchParams(window.location.search);
 onMounted(() => {
@@ -52,16 +49,14 @@ const reset = () => {
 </script>
 
 <template>
-    <Backdrop v-model:open="open"/>
+    <DropDown>
+        <template #trigger>
+            <Button>Spalten</Button>
+        </template>
 
-    <div class="w-auto relative">
-        <FadeTransition>
-            <Button @click="open = !open">Spalten</Button>
-        </FadeTransition>
-        <div v-show="open"
-             class="absolute mt-1 right-0 rounded-md p-2 border border-neutral-500 bg-neutral-200 text-black z-9999">
-                <span @click="reset()"
-                      class="flex gap-2 cursor-pointer justify-between hover:bg-neutral-300 px-1 rounded-md whitespace-nowrap">Zurücksetzen</span>
+        <template #default>
+            <span @click="reset()"
+                  class="flex gap-2 cursor-pointer justify-between hover:bg-neutral-300 px-1 rounded-md whitespace-nowrap">Zurücksetzen</span>
             <span class="inline-block border border-b-neutral-300 w-full"></span>
             <div v-for="column in Object.keys( visibleColumns)"
                  class="flex gap-2 cursor-pointer justify-between hover:bg-neutral-300 px-1 rounded-md whitespace-nowrap"
@@ -70,6 +65,6 @@ const reset = () => {
                 <span> {{ columns.find((c) => c.key === column)?.label }}</span>
                 <Check class="size-4" v-if="visibleColumns[column]"/>
             </div>
-        </div>
-    </div>
+        </template>
+    </DropDown>
 </template>
