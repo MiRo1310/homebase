@@ -8,11 +8,13 @@ use Symfony\Component\HttpFoundation\Request;
 final readonly class TableState
 {
     /**
+     * @param Sort $sort
      * @param string $hidden
      * @param array<mixed> $filters
-     * @param Sort $sort
+     * @param int $page
+     * @param int $perPage
      */
-    public function __construct(public Sort $sort, public string $hidden = "[]", public array $filters = [])
+    public function __construct(public Sort $sort, public string $hidden = "[]", public array $filters = [], public int $page = 1, public int $perPage = 20)
     {
     }
 
@@ -28,6 +30,9 @@ final readonly class TableState
         $dir = $query->get("dir");
         $dir = $dir ? SortDirection::tryFrom($dir) : null;
 
-        return new self(new Sort($sort, $dir), $query->getString('hidden'), $query->all('filters'));
+        $page = $query->get("page");
+        $perPage = $query->get("perPage");
+
+        return new self(new Sort($sort, $dir), $query->getString('hidden'), $query->all('filters'), (int)$page, (int)$perPage);
     }
 }
