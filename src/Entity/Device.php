@@ -54,6 +54,9 @@ class Device
     #[ORM\Column]
     private bool $active = true;
 
+    #[ORM\Column]
+    private bool $upgradeAllowed = true;
+
     public function __construct(string $name, string $host, string $username, int $port = 22)
     {
         $this->name = $name;
@@ -61,6 +64,22 @@ class Device
         $this->username = $username;
         $this->port = $port;
         $this->updates = new ArrayCollection();
+    }
+
+    /**
+     * @param bool $upgradeAllowed
+     */
+    public function setUpgradeAllowed(bool $upgradeAllowed): void
+    {
+        $this->upgradeAllowed = $upgradeAllowed;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isUpgradeAllowed(): bool
+    {
+        return $this->upgradeAllowed;
     }
 
     /**

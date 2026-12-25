@@ -49,18 +49,19 @@
 
                 {% endif %}
             </div>
-            <span {{ vue_component("ConfirmModal", {
-                buttonAction:"Upgrade starten",
-                title:"Soll das Upgrade wirklich gestartet werden?" ,
-                variant:'blue',
-                path: path('device_upgrade', {"id": device.id}),
-                token:  csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_UPGRADE') ~ device.id)
-            }) }}>
+            {% if device.upgradeAllowed %}
+                <span {{ vue_component("ConfirmModal", {
+                    buttonAction:"Upgrade starten",
+                    title:"Soll das Upgrade wirklich gestartet werden?" ,
+                    variant:'blue',
+                    path: path('device_upgrade', {"id": device.id}),
+                    token:  csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_UPGRADE') ~ device.id)
+                }) }}>
                     <twig:button disabled="{{ device.upgradeStartedAt is not null or device.active == false }}">
                             Updates installieren
                     </twig:button>
                 </span>
-
+            {% endif %}
 
         </twig:admin>
         {% if device.upgradeStartedAt is not null %}
@@ -77,17 +78,24 @@
         <section class="bg-neutral-900 border border-neutral-700 rounded-md p-6">
             <h2 class="text-lg font-semibold mb-4 flex justify-between items-start">
                 <span>Verbindung</span>
-                <span {{ vue_component("ConfirmModal", {
-                    buttonAction:  device.active ? "Deaktivieren" : "Aktivieren" ,
-                    title:  device.active ? "Soll das Gerät wirklich deaktiviert werden?" : "Soll das Gerät wirklich aktiviert werden?"  ,
-                    variant:'blue',
-                    path: path('device_toggle_active', {"id": device.id}),
-                    token:  csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_ACTIVE_STATE') ~ device.id)
-                }) }}>
-                    <twig:button class="flex items-center cursor-pointer">
+                <span class="flex gap-2">
+                    <twig:badge class="flex items-center" color="{{ device.upgradeAllowed?'green':'red' }}">
+                        <span class="text-xs uppercase tracking-wide pr-2">Upgrade erlaubt </span>
+                        {% include "components/bool-icon.html.twig" with {value : device.upgradeAllowed} %}
+                    </twig:badge>
+                    <span {{ vue_component("ConfirmModal", {
+                        buttonAction:  device.active ? "Deaktivieren" : "Aktivieren" ,
+                        title:  device.active ? "Soll das Gerät wirklich deaktiviert werden?" : "Soll das Gerät wirklich aktiviert werden?"  ,
+                        variant:'blue',
+                        path: path('device_toggle_active', {"id": device.id}),
+                        token:  csrf_token(constant('App\\Device\\Controller\\DeviceController::CSRF_ACTIVE_STATE') ~ device.id)
+                    }) }}>
+
+                    <twig:button class="flex items-center">
                         <span class="text-xs uppercase tracking-wide text-neutral-400 pr-2">Aktiv </span>
                         {% include "components/bool-icon.html.twig" with {value : device.active} %}
                     </twig:button>
+                </span>
                 </span>
             </h2>
 

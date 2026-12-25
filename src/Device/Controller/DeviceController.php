@@ -210,6 +210,11 @@ class DeviceController extends AppController
         }
         $device = $response["device"];
 
+        if ($device->isUpgradeAllowed() === false) {
+            $this->addFlash('warning', 'Upgrade läuft, bitte später erneut versuchen.');
+            return $this->redirectToRoute('device_details', ["id" => $device->getId()]);
+        }
+
         if ($device->getUpgradeStartedAt() !== null) {
             $this->addFlash('error', 'Upgrade läuft, bitte später erneut versuchen.');
             return $this->redirectToRoute('device_details', ["id" => $device->getId()]);

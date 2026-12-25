@@ -50,6 +50,7 @@ abstract class AbstractDeviceTable extends Table
     {
         return [
             new BoolColumn("Aktiv", fn(Device $d) => $d->isActive(), key: "active"),
+            new BoolColumn("Update erlaubt", fn(Device $d) => $d->isUpgradeAllowed(), key: "updateAllowed"),
             new BadgeColumn("Updates", fn(Device $d) => $d->getUpdateTypesCount()[UpdateType::Total->value], ColorType::Blue, "", key: "updates"),
             new BadgeColumn("Regulär", fn(Device $d) => $d->getUpdateTypesCount()[UpdateType::Regular->value], ColorType::Yellow, "", key: "regular"),
             new BadgeColumn("Sicherheit", fn(Device $d) => $d->getUpdateTypesCount()[UpdateType::Security->value], ColorType::Red, "", key: "security"),
