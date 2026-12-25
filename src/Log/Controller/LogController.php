@@ -26,7 +26,7 @@ class LogController extends AppController
         $total = $this->logRepository->count($table->activeFilters());
         $table->setTotalCount($total);
 
-        $logs = $this->logRepository->findBy($table->activeFilters(), $table->activeSort(), $table->itemsPerPage(), ($table->currentPage() - 1) * $table->itemsPerPage());
+        $logs = $this->logRepository->logsByTable($table);
         $table->setRows($logs);
 
         return $this->render("logs/index.html.twig", ["table" => $table]);

@@ -15,8 +15,11 @@ abstract class Table
     private const int PAGINATION_NEIGHBOURS = 2;
     public const string PAGINATION_SEPARATOR = "-";
 
-    public const array ITEMS_PER_PAGE = [10, 20, 30, 50, 100];
+    public const int DEFAULT_ITEMS_PER_PAGE = 20;
+    public const array ITEMS_PER_PAGE = [10, self::DEFAULT_ITEMS_PER_PAGE, 30, 50, 100];
+
     public const int MAX_ITEMS_PER_PAGE = 200;
+
 
     /** @var list<T> $rows */
     public array $rows = [];
@@ -122,19 +125,17 @@ abstract class Table
         return new Sort("createdAt", SortDirection::Desc);
     }
 
-    /**
-     * @return array<string, 'desc'|'asc'>
-     */
-    public function activeSort(): array
+
+    public function activeSort(): Sort
     {
         if ($this->isValidColumKey($this->tableState->sort->field)) {
-            return $this->tableState->sort->orderBy();
+            return $this->tableState->sort;
         }
 
         if ($this->isValidColumKey($this->getDefaultSort()->field)) {
-            return $this->getDefaultSort()->orderBy();
+            return $this->getDefaultSort();
         }
-        return [];
+        return new Sort(null, null);
     }
 
     private function isValidColumKey(?string $key): bool
