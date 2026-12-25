@@ -23,6 +23,7 @@ class LogController extends AppController
     {
         $state = TableState::fromRequest($request);
         $table = new LogsTable($state);
+        $table->enablePagination();
         $total = $this->logRepository->count($table->activeFilters());
         $table->setTotalCount($total);
 
