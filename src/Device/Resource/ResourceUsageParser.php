@@ -7,6 +7,7 @@ use App\Device\Dto\DiskUsage;
 use App\Device\Dto\MemoryUsage;
 use App\Device\Dto\OsRelease;
 use App\Device\Dto\ResourceDto;
+use App\Device\Service\DeviceService;
 
 class ResourceUsageParser
 {
@@ -22,8 +23,15 @@ class ResourceUsageParser
             diskUsage: $this->parseDiskUsage(explode("\n", $sections[1])),
             cpuUsage: $this->parseCpuUsage(explode("\n", $sections[2])),
             uptimeSeconds: (int)explode(" ", $sections[3])[0],
-            osRelease: $this->parseOsRelease(explode("\n", $sections[4]))
+            osRelease: $this->parseOsRelease(explode("\n", $sections[4])),
+            nodeVersion: $this->parseNodeVersion($sections[5])
         );
+    }
+
+    private function parseNodeVersion(string $list): ?string
+    {
+        $first = explode("\n", $list)[0];
+        return $first === DeviceService::NO_NODE_VERSION ? null : $first;
     }
 
     /**

@@ -40,6 +40,7 @@ class DevicesTable extends AbstractDeviceTable
             new BadgeColumn("", fn(Device $d) => $d->getUpgradeStartedAt(), ColorType::Green, "Wird aktualisiert", true),
             new DateColumn("Upgrade gestartet am", fn(Device $d) => $d->getUpgradeStartedAt(), key: "upgradeStartedAt"),
             new DynamicTextColumn("Aktuelle Os Version", fn(Device $d) => $this->getNewTextObject($d), key: "currentOs"),
+            new TextColumn("Node version", fn(Device $d) => $d->getResource()?->getNodeVersion() ?? "-", key: "nodeVersion"),
             new DateColumn("Erstellt am", fn(Device $d) => $d->getCreatedAt(), key: "createdAt"),
             new DateColumn("Aktualisiert am", fn(Device $d) => $d->getUpdatedAt(), key: "updatedAt"),
             new IconButtonColumn("", fn(Device $d) => $d->getId(), "pencil", "device_edit", fn(Device $d) => ["id" => $d->getId()]),
