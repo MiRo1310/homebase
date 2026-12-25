@@ -59,12 +59,12 @@
         </twig:Table:TBody>
     </twig:Table>
 </div>
-
-<div class="mb-4 flex justify-end items-center gap-1 text-white">
-    <span class="mr-4">        {{ table.pageInfo }}            </span>
-    <label class="mr-4 flex items-center gap-2 text-sm text-neutral-400">
-        Pro Seite
-        <span class="relative">
+{% if table.usePagination === true %}
+    <div class="mb-4 flex justify-end items-center gap-1 text-white">
+        <span class="mr-4">        {{ table.pageInfo }}            </span>
+        <label class="mr-4 flex items-center gap-2 text-sm text-neutral-400">
+            Pro Seite
+            <span class="relative">
             <select onchange="location.href = this.value"
                     class="h-10.5 appearance-none cursor-pointer rounded-md border border-neutral-700 bg-neutral-900 pl-3 pr-8 text-base text-white hover:bg-neutral-900/50 focus:outline-none focus:border-blue-800">
 
@@ -79,14 +79,15 @@
             <span
                 class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400">{{ lucide_icon('chevron-down', 16) }}</span>
         </span>
-    </label>
-    {% for  page in table.pages %}
-        {% if page is constant('App\\Components\\Datatable\\Table::PAGINATION_SEPARATOR') %}
-            <span>... </span>
-        {% else %}
-            <twig:button size="icon" variant="{{ table.currentPage === page ? 'blue':'' }}"
-                         link="{{ path(app.request.attributes.get('_route'),
-                             app.request.query.all|merge({page: page})) }}">{{ page }}</twig:button>
-        {% endif %}
-    {% endfor %}
-</div>
+        </label>
+        {% for  page in table.pages %}
+            {% if page is constant('App\\Components\\Datatable\\Table::PAGINATION_SEPARATOR') %}
+                <span>... </span>
+            {% else %}
+                <twig:button size="icon" variant="{{ table.currentPage === page ? 'blue':'' }}"
+                             link="{{ path(app.request.attributes.get('_route'),
+                                 app.request.query.all|merge({page: page})) }}">{{ page }}</twig:button>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endif %}

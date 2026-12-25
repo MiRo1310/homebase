@@ -31,6 +31,8 @@ abstract class Table
 
     private int $totalCount = 0;
 
+    private bool $usePagination = false;
+
     public function __construct(private readonly TableState $tableState)
     {
         $this->validColumnKeys = array_values(
@@ -221,5 +223,15 @@ abstract class Table
     public function pageInfo(): string
     {
         return $this->currentPage() . " - " . $this->lastPage() . " von " . $this->totalCount;
+    }
+
+    public function enablePagination(): void
+    {
+        $this->usePagination = true;
+    }
+
+    public function usePagination(): bool
+    {
+        return $this->usePagination;
     }
 }
