@@ -49,7 +49,7 @@
 
                 {% endif %}
             </div>
-            {% if device.upgradeAllowed %}
+            {% if device.upgradeAllowed and device.updates|length > 0 %}
                 <span {{ vue_component("ConfirmModal", {
                     buttonAction:"Upgrade starten",
                     title:"Soll das Upgrade wirklich gestartet werden?" ,

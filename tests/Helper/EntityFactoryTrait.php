@@ -5,6 +5,7 @@ namespace App\Tests\Helper;
 use App\Account\Enum\UserRole;
 use App\Entity\Device;
 use App\Entity\DeviceResource;
+use App\Entity\DeviceUpdate;
 use App\Entity\User;
 
 trait EntityFactoryTrait
@@ -43,7 +44,15 @@ trait EntityFactoryTrait
         if ($upgradeStarted) {
             $device->upgradeStarted();
         }
-        $this->persistAndFlush($device);
+        $update = new DeviceUpdate($device);
+        $update->setName("name");
+        $update->setOrigin("origin");
+        $update->setNewVersion("newVersion");
+
+        $device->getUpdates()->add($update);
+
+        $this->persistAndFlush($device, false);
+        $this->persistAndFlush($update);
         return $device;
     }
 
