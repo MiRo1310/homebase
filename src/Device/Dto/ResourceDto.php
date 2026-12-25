@@ -9,7 +9,8 @@ readonly class ResourceDto
         public DiskUsage   $diskUsage,
         public CpuUsage    $cpuUsage,
         public int         $uptimeSeconds,
-        public OsRelease   $osRelease
+        public OsRelease   $osRelease,
+        public ?string     $nodeVersion = null
     )
     {
     }

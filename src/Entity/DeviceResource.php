@@ -78,9 +78,28 @@ class DeviceResource
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $osId = null;
 
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $nodeVersion = null;
+
     public function __construct(Device $device)
     {
         $this->device = $device;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getNodeVersion(): ?string
+    {
+        return $this->nodeVersion;
+    }
+
+    /**
+     * @param string|null $nodeVersion
+     */
+    public function setNodeVersion(?string $nodeVersion): void
+    {
+        $this->nodeVersion = $nodeVersion;
     }
 
     /**

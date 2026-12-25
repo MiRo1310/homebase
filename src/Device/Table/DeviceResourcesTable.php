@@ -37,6 +37,7 @@ class DeviceResourcesTable extends Table
             new UsageBarColumn("Disk Usage", fn(Device $d) => ["total" => $d->getResource()?->getDiskUsed() + $d->getResource()?->getDiskAvailable(), "current" => $d->getResource()?->getDiskUsed()], key: "disk"),
 
             new TextColumn("OS", fn(Device $d) => $d->getResource()?->getOsVersionCodenName() ?? "-", key: "os"),
+            new TextColumn("Node version", fn(Device $d) => $d->getResource()?->getNodeVersion() ?? "", key: "nodeVersion"),
             new TextColumn("Updates", fn(Device $d) => $d->getUpdates()->count(), key: "updates"),
 
             new DateColumn("Aktualisiert um", fn(Device $d) => $d->getResource()?->getUpdatedAt(), key: "updatedAt"),

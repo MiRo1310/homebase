@@ -23,6 +23,8 @@ use Webmozart\Assert\Assert;
 
 readonly class DeviceService
 {
+    public const string NO_NODE_VERSION = "no node version";
+
     public function __construct(
         private SshConnection            $sshConnection,
         private AptUpgradeParser         $aptUpgradeParser,
@@ -58,6 +60,10 @@ readonly class DeviceService
      */
     public function syncDeviceResourceUsage(Device $device): bool
     {
+        if ($device->isActive() === false) {
+            return true;
+        }
+
         $resource = $this->getDeviceResourceUsage($device);
         if (!$resource) {
             return false;
@@ -190,7 +196,8 @@ readonly class DeviceService
                 . "date +%s%N; grep usage_usec /sys/fs/cgroup/cpu.stat; "                                           // Zeit 2 (ns) + CPU-Zähler 2 → Differenz ergibt Auslastung
                 . "nproc; cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo 'max 100000'; echo '====='; "              // Kernzahl + CPU-Kontingent ("max ..." = kein Limit → nproc gilt)
                 . "cat /proc/uptime; echo '====='; "                                                                // Uptime
-                . "cat /etc/os-release"                                                                             // OS-Release
+                . "cat /etc/os-release; echo '====='; "                                                             // OS-Release
+                . "node -v 2>/dev/null || echo '" . self::NO_NODE_VERSION . "'"                                     // Node version
             ));
         } catch (\Throwable $exception) {
             $this->logService->add(LevelType::Error, ChannelType::DeviceResource, $exception->getMessage(), $device, null, $exception);
@@ -229,6 +236,7 @@ readonly class DeviceService
         $entity->setOsVersionCodenName($resource->osRelease->versionCodeName);
         $entity->setOsVersionId($resource->osRelease->versionId);
         $entity->setOsId($resource->osRelease->id);
+        $entity->setNodeVersion($resource->nodeVersion);
 
         $entity->setCores($resource->cpuUsage->cores);
         $entity->setCpuUsagePercent($resource->cpuUsage->getUsagePercent());
