@@ -18,12 +18,14 @@ enum ChannelType: string implements HasLabel, HasColor
     case TestConnection = "device-test-connection";
 
     case ApplicationRefresh = "application-refresh";
+    case ApplicationUpdate = "application-update";
 
     case EndOfLifeFetch = "end-of-life-fetch";
 
     case MailConnect = "mail-connect";
 
     case Schedule = "schedule";
+
 
     public function label(): string
     {
@@ -40,6 +42,7 @@ enum ChannelType: string implements HasLabel, HasColor
             self::EndOfLifeFetch => "End-of-Life abrufen",
             self::MailConnect => "Mail-Verbindung",
             self::Schedule => "Zeitplan",
+            self::ApplicationUpdate => "Anwendungsupdate"
         };
 
         return "{$label} ({$this->value})";
@@ -57,6 +60,7 @@ enum ChannelType: string implements HasLabel, HasColor
             self::DeviceResetUpgradeStarted,
             self::TestConnection,
             self::ApplicationRefresh,
+            self::ApplicationUpdate,
             self::EndOfLifeFetch,
             self::MailConnect,
             self::Schedule => ColorType::Neutral,

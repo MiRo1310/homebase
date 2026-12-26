@@ -10,6 +10,7 @@ use App\EndOfLife\Service\EndOfLifeClientService;
 use App\Entity\Device;
 use App\Enum\CommandType;
 use App\Enum\LevelType;
+use App\Release\Enum\Application;
 use App\Release\Service\ReleaseService;
 use App\Repository\Device\DeviceRepository;
 use App\Repository\Device\DeviceUpdateRepository;
@@ -29,7 +30,7 @@ class DashboardController extends AppController
         private readonly DeviceUpdateRepository     $deviceUpdateRepository,
         private readonly ScheduledJobService        $scheduledJobService,
         private readonly DeviceResourceRepository   $deviceResourceRepository,
-        private readonly ReleaseService             $checkerService,
+        private readonly ReleaseService             $releaseService,
         private readonly ScheduledJobRepository     $scheduledJobRepository,
         private readonly LogRepository              $logRepository,
         private readonly EndOfLifeClientService     $endOfLifeClientService,
@@ -46,6 +47,8 @@ class DashboardController extends AppController
 
         [$eol, $eolExpired] = $this->getEolDevicesCount($devices);
 
+        $this->releaseService->recheckApplicationRelease(Application::HOMEBASE);
+
         return $this->render('dashboard/dashboard.html.twig', [
             "scheduledJob" => $this->scheduledJobService->getScheduledJobByName(CommandType::DeviceSyncResource),
             "scheduledJobsCount" => $this->scheduledJobRepository->count(),
@@ -55,7 +58,7 @@ class DashboardController extends AppController
             "deviceCount" => $this->deviceRepository->count(),
             "updateCount" => $this->deviceUpdateRepository->getUpdates()["total"],
             "securityCount" => $this->deviceUpdateRepository->getUpdates()["security"],
-            "versions" => $this->checkerService->getReleaseInfos(),
+            "versions" => $this->releaseService->getReleaseInfos(),
             "logsCount" => $this->logRepository->count(),
             "logsSucceeded" => $this->logRepository->count(["level" => LevelType::Success->value]),
             "logsWarning" => $this->logRepository->count(["level" => LevelType::Warning->value]),
