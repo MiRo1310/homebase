@@ -4,7 +4,8 @@
 <form method="post" action="{{ path }}" {% if testAttr %} {{ php_test_attribute(testAttr) }} {% endif %}>
     <input type="hidden" name="_token" value="{{ csrf_token( token ) }}">
     {% if icon is null %}
-        <twig:button type="submit" disabled="{{ disabled }}">
+
+        <twig:button type="submit" disabled="{{ disabled }}" :buttonSpinner="spinner??false ">
             {{ block(outerBlocks.content) }}
         </twig:button>
     {% else %}
