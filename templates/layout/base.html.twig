@@ -24,7 +24,10 @@
             <img alt="Logo" src="{{ asset('favicon.svg') }}" class="size-10">
         </a>
 
-        <div>
+        <div class="flex gap-2">
+            <twig:button link="http://vis.lan" class="relative">VIS
+
+            </twig:button>
             <twig:button link="{{ path('app_login') }}" class="relative">Account
                 {% if app.user %}
                     <span
