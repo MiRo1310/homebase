@@ -20,7 +20,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class ReleaseService
 {
-    const DOCKER_HOST = "Docker";
+    private const string DOCKER_HOST = "Docker";
+    private const int MAX_UPDATE_MINUTES = 10;
 
     public function __construct(
         private readonly ReleaseInfoRepository  $releaseInfoRepository,
@@ -150,15 +151,31 @@ class ReleaseService
         $releases = [
         ];
 
-        foreach (Application::cases() as $type) {
+        foreach (Application::cases() as $application) {
+            $containerName = $application->containerName();
             /** @var ReleaseInfo|null $releaseInfo */
-            $releaseInfo = $this->releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($type->containerName()));
-
-            $releases[$type->containerName()] = [
-                "latest" => $releaseInfo?->getLatestVersion() ?? null,
-                "installed" => $releaseInfo?->getInstalledVersion() ?? null
-            ];
+            $releaseInfo = $this->releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($containerName));
+            $releases = $this->getReleasesForApplication($releases, $releaseInfo);
         }
+
+        return $releases;
+    }
+
+    /**
+     * @param array<string, array{'latest':string|null, 'installed':string|null}> $releases
+     * @param ReleaseInfo|null $releaseInfo
+     * @return array<string, array{'latest':string|null, 'installed':string|null}>
+     */
+    private function getReleasesForApplication(array $releases, ?ReleaseInfo $releaseInfo): array
+    {
+        if (!$releaseInfo) {
+            return $releases;
+        }
+
+        $releases[$releaseInfo->getName()] = [
+            "latest" => $releaseInfo->getLatestVersion(),
+            "installed" => $releaseInfo->getInstalledVersion()
+        ];
 
         return $releases;
     }
@@ -173,6 +190,10 @@ class ReleaseService
         if (!$device) {
             return null;
         }
+
+        $releaseInfo = $this->releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($app->containerName()));
+        $releaseInfo?->updateStarted();
+        $this->entityManager->flush();
 
         $connection = $this->sshConnection->connection($device->getHost(), $device->getUsername(), $device->getPort());
         $connection->exec("sudo -n /opt/update-app " . $app->value);
@@ -189,4 +210,39 @@ class ReleaseService
         return $device;
     }
 
+    public function recheckApplicationRelease(Application $application): bool
+    {
+        /** @var ReleaseInfo|null $releaseInfo */
+        $releaseInfo = $this->releaseInfoRepository->findOneBySpecification(new ReleaseInfoByNameSpecification($application->containerName()));
+
+        $updateStartedAt = $releaseInfo?->getUpdateStartedAt();
+        if ($updateStartedAt === null) {
+            return true;
+        }
+
+        if ($updateStartedAt < new \DateTimeImmutable()->modify("-" . self::MAX_UPDATE_MINUTES . "minutes")) {
+
+            $this->refreshApplicationRelease($application);
+            $releaseInfo->updateFinished();
+            $this->entityManager->flush();
+            if ($releaseInfo->hasUpdates()) {
+                $this->logService->add(LevelType::Error, ChannelType::ApplicationUpdate, "Anwendung wurde nicht erfolgreich aktualisiert");
+                return false;
+            }
+            return true;
+        }
+
+        return $this->refreshApplicationRelease($application);
+    }
+
+    public function recheckAllApplicationReleasesWithUpdateStartedAt(): bool
+    {
+        $success = true;
+        foreach (Application::cases() as $application) {
+            if (!$this->recheckApplicationRelease($application)) {
+                $success = false;
+            };
+        }
+        return $success;
+    }
 }

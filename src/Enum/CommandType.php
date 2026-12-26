@@ -8,7 +8,8 @@ enum CommandType: string
     case DeviceSyncResource = 'app:device:sync-resource';
     case DeviceRefreshPackageList = 'app:device:refresh-package-lists';
 
-    case RefreshReleases = 'app:refresh:releases';
+    case RefreshApplicationReleases = 'app:refresh:releases';
+    case RefreshUpdateStartedApplicationReleases = 'app:refresh:update-started:releases';
 
     case ApplicationUpdate = "app:application:update";
 

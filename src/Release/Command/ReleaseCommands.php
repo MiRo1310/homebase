@@ -2,33 +2,38 @@
 
 namespace App\Release\Command;
 
+use App\AppCommand;
 use App\Enum\CommandType;
 use App\Release\Service\ReleaseService;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 
 
-class ReleaseCommands
+class ReleaseCommands extends AppCommand
 {
     public function __construct(
-        private ReleaseService $releaseService
+        private readonly ReleaseService $releaseService
     )
     {
     }
 
-    #[AsCommand(CommandType::RefreshReleases->value, description: 'Sync update info for devices')]
+    #[AsCommand(CommandType::RefreshApplicationReleases->value, description: 'Sync update info for applications')]
     public function refreshReleases(
         OutputInterface $output,
     ): int
     {
         $output->writeln("Refreshing all releases");
-        $success = $this->releaseService->refreshAllReleases();
-        if ($success) {
-            $output->writeln("Refreshing completed");
-        }
-        return $success ? Command::SUCCESS : Command::FAILURE;
+        return $this->finish($this->releaseService->refreshAllReleases(), $output, "Refreshing completed");
+    }
+
+    #[AsCommand(CommandType::RefreshUpdateStartedApplicationReleases->value, description: 'Sync update info for update started application')]
+    public function refreshUpdateStartedReleases(
+        OutputInterface $output,
+    ): int
+    {
+        $output->writeln("Refreshing all releases with updateStarted");
+        return $this->finish($this->releaseService->recheckAllApplicationReleasesWithUpdateStartedAt(), $output, "Refreshing completed");
     }
 
     #[AsCommand(CommandType::ApplicationUpdate->value, description: 'Download and update application with new image')]
@@ -37,14 +42,7 @@ class ReleaseCommands
         #[Argument('Application name')] string $applicationName,
     ): int
     {
-
         $output->writeln("Updating application");
-        $success = $this->releaseService->updateApplication($applicationName);
-        if ($success) {
-            $output->writeln("Updating completed");
-        }
-        return $success ? Command::SUCCESS : Command::FAILURE;
+        return $this->finish($this->releaseService->updateApplication($applicationName) === 0, $output, "Updating completed");
     }
-
-
 }
