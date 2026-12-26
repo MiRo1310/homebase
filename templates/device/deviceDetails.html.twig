@@ -34,6 +34,7 @@
                     token="{{ constant('App\\Device\\Controller\\DeviceController::CSRF_UPDATE') ~ device.id }}"
                     path="{{ path('device_update_frontend', {id: device.id}) }}"
                     disabled="{{ device.upgradeStartedAt is not null or device.active == false }}"
+                    :spinner="true"
                 >
                     Daten aktualisieren
                 </twig:formSubmitBtn>

@@ -1,5 +1,11 @@
 {% set link = this.shouldUseRoute ? path(route, params) : link %}
+
 <{{ this.tag }}
-class="{{ this.classes }}"{% if link %} href="{{ link }}" {% endif %} {% if type %} type="{{ type }}" {% endif %}>
-{% block content %}{% endblock %}
+class="{{ this.classes }}"{% if link %} href="{{ link }}" {% endif %} {% if type %} type="{{ type }}" {% endif %} {% if disabled %} disabled {% endif %} {% if buttonSpinner %} data-button-spinner {% endif %}>
+<div data-button-inner class="flex items-center">
+    {% block content %}{% endblock %}
+</div>
+<div class="hidden ml-4" data-spinner>
+    {% include "components/spinner.html.twig" %}
+</div>
 </{{ this.tag }}>

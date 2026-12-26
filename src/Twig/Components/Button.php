@@ -29,6 +29,8 @@ class Button
 
     public ?string $type = null;
 
+    public ?bool $buttonSpinner = false;
+
 
     public function getTag(): string
     {
@@ -54,10 +56,6 @@ class Button
         };
     }
 
-    private function getDisabledClasses(): string
-    {
-        return $this->disabled ? "btn-disabled" : "";
-    }
 
     public function shouldUseRoute(): bool
     {
@@ -71,7 +69,7 @@ class Button
 
     public function getClasses(): string
     {
-        return trim(str_replace("  ", " ", implode(" ", [$this->getDefaultClasses(), $this->getVariantClasses(), $this->getSizeClasses(), $this->getDisabledClasses(), $this->class])));
+        return trim(str_replace("  ", " ", implode(" ", [$this->getDefaultClasses(), $this->getVariantClasses(), $this->getSizeClasses(), $this->class])));
     }
 }
 
