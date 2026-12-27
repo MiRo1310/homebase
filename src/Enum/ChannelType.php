@@ -26,6 +26,8 @@ enum ChannelType: string implements HasLabel, HasColor
 
     case Schedule = "schedule";
 
+    case TableCookieStore = "table-cookie-store";
+
 
     public function label(): string
     {
@@ -42,7 +44,8 @@ enum ChannelType: string implements HasLabel, HasColor
             self::EndOfLifeFetch => "End-of-Life abrufen",
             self::MailConnect => "Mail-Verbindung",
             self::Schedule => "Zeitplan",
-            self::ApplicationUpdate => "Anwendungsupdate"
+            self::ApplicationUpdate => "Anwendungsupdate",
+            self::TableCookieStore => "Tabellen Cookie"
         };
 
         return "{$label} ({$this->value})";
@@ -63,6 +66,7 @@ enum ChannelType: string implements HasLabel, HasColor
             self::ApplicationUpdate,
             self::EndOfLifeFetch,
             self::MailConnect,
+            self::TableCookieStore,
             self::Schedule => ColorType::Neutral,
         };
     }

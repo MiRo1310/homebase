@@ -14,7 +14,7 @@ final readonly class TableState
      * @param int $page
      * @param int $perPage
      */
-    public function __construct(public Sort $sort, public string $hidden = "[]", public array $filters = [], public int $page = 1, public int $perPage = Table::DEFAULT_ITEMS_PER_PAGE)
+    public function __construct(public Sort $sort, public ?string $hidden = null, public array $filters = [], public int $page = 1, public int $perPage = Table::DEFAULT_ITEMS_PER_PAGE)
     {
     }
 
@@ -32,7 +32,8 @@ final readonly class TableState
 
         $page = $query->get("page");
         $perPage = $query->get("perPage");
+        $hidden = $query->get('hidden');
 
-        return new self(new Sort($sort, $dir), $query->getString('hidden'), $query->all('filters'), (int)$page, (int)($perPage ?? Table::DEFAULT_ITEMS_PER_PAGE));
+        return new self(new Sort($sort, $dir), $hidden, $query->all('filters'), (int)$page, (int)($perPage ?? Table::DEFAULT_ITEMS_PER_PAGE));
     }
 }
