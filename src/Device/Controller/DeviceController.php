@@ -6,7 +6,10 @@ namespace App\Device\Controller;
 
 use App\Account\Enum\UserRole;
 use App\AppController;
+use App\Components\Datatable\Enum\TableIdEnum;
+use App\Components\Datatable\Service\TableCookieStore;
 use App\Components\Datatable\TableState;
+use App\Components\Datatable\TableUniqueIdentifier;
 use App\Device\Form\DeviceType;
 use App\Device\Service\DeviceService;
 use App\Device\Table\DeviceResourcesTable;
@@ -46,7 +49,8 @@ class DeviceController extends AppController
         private readonly DeviceService            $deviceService,
         private readonly LogService               $logService,
         private readonly EndOfLifeClientService   $endOfLifeClientService,
-        private readonly DeviceResourceRepository $deviceResourceRepository
+        private readonly DeviceResourceRepository $deviceResourceRepository,
+        private readonly TableCookieStore         $cookieStore
 
     )
     {
@@ -58,7 +62,7 @@ class DeviceController extends AppController
         /** @var list<Device> $devices */
         $devices = $this->deviceRepository->findAll();
         $distributions = $this->deviceResourceRepository->findDistinctOsIds();
-        /** @var array<string, list<Device>> $tables */
+        /** @var array<string, DevicesTable> $tables */
         $tables = [];
 
         foreach ($distributions as $distribution) {
@@ -69,11 +73,17 @@ class DeviceController extends AppController
                 label: ucfirst($distribution) . " - Distribution"
             );
             $table->setRows($rows);
+            $table->setVisibilityColumnsFromCookie($this->cookieStore->read($request, new TableUniqueIdentifier(TableIdEnum::Device, $distribution)));
+
             $tables[$distribution] = $table;
         }
 
 
-        return $this->render('device/devices.html.twig', ["tables" => $tables]);
+        $response = $this->render('device/devices.html.twig', ["tables" => $tables]);
+        foreach ($tables as $key => $table) {
+            $this->cookieStore->write($response, new TableUniqueIdentifier(TableIdEnum::Device, $key), $table->visibleColumns());
+        }
+        return $response;
     }
 
     #[Route('/device-resources', name: 'device_resources')]

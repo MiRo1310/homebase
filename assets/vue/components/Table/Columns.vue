@@ -27,10 +27,6 @@ const clickColumn = (key: string) => {
 const setHidden = () => {
     urlParams.set('hidden', hidden.value.join(","));
 
-    if (!hidden.value.length) {
-        urlParams.delete("hidden")
-    }
-
     window.location.search = urlParams.toString();
 }
 

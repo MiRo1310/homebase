@@ -33,6 +33,11 @@ abstract class Table
 
     private bool $usePagination = false;
 
+    /**
+     * @var array<string,bool>|null
+     */
+    private ?array $visibilityColumnsFromCookie = null;
+
     public function __construct(private readonly TableState $tableState)
     {
         $this->validColumnKeys = array_values(
@@ -72,14 +77,45 @@ abstract class Table
     public function visibleColumns(): array
     {
         $defaultColumns = $this->defaultColumns();
-        $hidden = explode(",", $this->tableState->hidden);
+        $hiddenState = $this->tableState->hidden;
+
+        if ($hiddenState === null && $this->visibilityColumnsFromCookie !== null) {
+
+            return $this->filterNonValidKeys(array_merge($defaultColumns, $this->visibilityColumnsFromCookie));
+        }
+
+        $hidden = explode(",", $hiddenState ?? "");
+
         foreach ($hidden as $state) {
             if (isset($defaultColumns[$state])) {
                 $defaultColumns[$state] = false;
             }
         }
 
-        return $defaultColumns;
+        return $this->filterNonValidKeys($defaultColumns);
+    }
+
+    /**
+     * @param array<string, bool> $array
+     * @return array<string, bool>
+     */
+    private function filterNonValidKeys(array $array): array
+    {
+        return array_filter(
+            $array,
+            fn(string $key) => in_array($key, $this->validColumnKeys, true),
+            ARRAY_FILTER_USE_KEY
+        );
+    }
+
+
+    /**
+     * @param array<string, bool>|null $visibilityColumns
+     * @return void
+     */
+    public function setVisibilityColumnsFromCookie(?array $visibilityColumns): void
+    {
+        $this->visibilityColumnsFromCookie = $visibilityColumns;
     }
 
     /**
